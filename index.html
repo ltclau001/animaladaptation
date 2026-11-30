@@ -63,33 +63,43 @@
       border-radius: 16px;
       overflow: hidden;
     }
+    /* Adaptive Layout: Top-Bottom on iPhone & iPad (Portrait/Landscape), Left-Right on Desktop */
+    .main-split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .left-stage-col,
+    .right-control-col {
+      grid-column: span 1 / span 1;
+    }
+    @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+      body:not(.is-ios-ipad) .main-split-grid {
+        grid-template-columns: repeat(12, minmax(0, 1fr));
+      }
+      body:not(.is-ios-ipad) .left-stage-col {
+        grid-column: span 7 / span 7;
+      }
+      body:not(.is-ios-ipad) .right-control-col {
+        grid-column: span 5 / span 5;
+      }
+    }
     /* Responsive Canvas with Optimal Viewport Height Balance */
     #game-canvas {
       display: block;
       width: 100%;
       max-width: 100%;
-      max-height: min(50dvh, 470px);
+      max-height: min(46dvh, 450px);
       height: auto;
       margin: 0 auto;
       aspect-ratio: 16 / 10;
       border-radius: 10px;
       background: #bae6fd;
       cursor: pointer;
-      touch-action: none;
+      touch-action: manipulation;
     }
-    @media (min-width: 768px) and (max-width: 1023px) {
-      #game-canvas {
-        max-height: min(44dvh, 420px);
-      }
-    }
-    @media (min-width: 1024px) {
-      #game-canvas {
-        max-height: min(52dvh, 490px);
-      }
-    }
-    @media (min-width: 1024px) {
-      #game-canvas {
-        max-height: min(60dvh, 600px);
+    @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+      body:not(.is-ios-ipad) #game-canvas {
+        max-height: min(58dvh, 580px);
       }
     }
     /* Textbook Yellow Highlight */
@@ -100,86 +110,72 @@
       padding: 0 3px;
       border-radius: 2px;
     }
-    /* Retro Pokémon 3D Push Buttons with Comfortable Touch Targets */
+    /* Retro 3D Push Buttons with Comfortable Touch Targets */
     .poke-btn {
-      border: 2.5px solid #1e293b;
-      box-shadow: 0 3px 0 #1e293b;
+      border: 3px solid #1e293b;
+      box-shadow: 0 4px 0 #1e293b;
       transition: transform 0.08s ease, box-shadow 0.08s ease;
       min-height: 42px;
       touch-action: manipulation;
     }
     .poke-btn:active {
-      transform: translateY(2.5px);
-      box-shadow: 0 1px 0 #1e293b;
-    }
-    /* Range Sliders with Easy Finger & Pointer Thumb */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 100%;
-      height: 11px;
-      background: #cbd5e1;
-      border: 2px solid #1e293b;
-      border-radius: 999px;
-      outline: none;
-      touch-action: pan-x;
-    }
-    input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none;
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: linear-gradient(180deg, #ef4444 50%, #ffffff 50%);
-      border: 2.5px solid #1e293b;
-      cursor: pointer;
-    }
-    input[type="range"]::-moz-range-thumb {
-      width: 24px;
-      height: 24px;
-      border-radius: 50%;
-      background: linear-gradient(180deg, #ef4444 50%, #ffffff 50%);
-      border: 2.5px solid #1e293b;
-      cursor: pointer;
-    }
-    /* Textbook Yellow Highlight */
-    .kw-highlight {
-      background: linear-gradient(transparent 52%, #fde047 52%);
-      font-weight: 900;
-      color: #0f172a;
-      padding: 0 3px;
-      border-radius: 2px;
-    }
-    /* Retro Pokémon 3D Push Buttons */
-    .poke-btn {
-      border: 3px solid #1e293b;
-      box-shadow: 0 4px 0 #1e293b;
-      transition: transform 0.08s ease, box-shadow 0.08s ease;
-    }
-    .poke-btn:active {
       transform: translateY(3px);
       box-shadow: 0 1px 0 #1e293b;
     }
-    /* Range Sliders */
+    /* Enlarged Stage Switch Buttons */
+    .stage-tab-btn {
+      min-height: 50px;
+    }
+    @media (min-width: 640px) {
+      .stage-tab-btn {
+        min-height: 56px;
+      }
+    }
+    /* Smooth Press-and-Drag Range Sliders (iOS / iPadOS / Desktop) */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 10px;
+      height: 14px;
+      margin: 8px 0;
       background: #cbd5e1;
-      border: 2px solid #1e293b;
+      border: 2.5px solid #1e293b;
       border-radius: 999px;
       outline: none;
+      cursor: pointer;
+      user-select: auto;
+      -webkit-user-select: auto;
+      touch-action: pan-y;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 22px;
-      height: 22px;
+      width: 28px;
+      height: 28px;
       border-radius: 50%;
       background: linear-gradient(180deg, #ef4444 50%, #ffffff 50%);
       border: 3px solid #1e293b;
-      cursor: pointer;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.35);
+      cursor: grab;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]:active::-webkit-slider-thumb {
+      cursor: grabbing;
+      transform: scale(1.12);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #ef4444 50%, #ffffff 50%);
+      border: 3px solid #1e293b;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.35);
+      cursor: grab;
+      transition: transform 0.1s ease;
+    }
+    input[type="range"]:active::-moz-range-thumb {
+      cursor: grabbing;
+      transform: scale(1.12);
     }
     @keyframes blinkArrow {
       0%, 100% { transform: translateY(0); opacity: 1; }
@@ -228,21 +224,21 @@
         </div>
       </div>
 
-      <!-- 3 Textbook Stage Tabs -->
-      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto max-w-full py-0.5 order-3 lg:order-2 w-full lg:w-auto justify-start lg:justify-center">
-        <button id="stage-btn-1" onclick="switchStage(1)" class="poke-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-amber-300 text-slate-900 whitespace-nowrap">
+      <!-- 3 Enlarged Textbook Stage Tabs -->
+      <nav class="grid grid-cols-3 sm:flex sm:items-center gap-2 sm:gap-3 py-1 order-3 xl:order-2 w-full xl:w-auto justify-center">
+        <button id="stage-btn-1" onclick="switchStage(1)" class="poke-btn stage-tab-btn px-2.5 sm:px-5 lg:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-lg lg:text-xl font-black bg-amber-300 text-slate-900 leading-snug text-center">
           ❄️ 階段一：適應環境
         </button>
-        <button id="stage-btn-2" onclick="switchStage(2)" class="poke-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-100 whitespace-nowrap">
+        <button id="stage-btn-2" onclick="switchStage(2)" class="poke-btn stage-tab-btn px-2.5 sm:px-5 lg:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-lg lg:text-xl font-black bg-slate-100 text-slate-700 hover:bg-amber-100 leading-snug text-center">
           🛡️ 階段二：保護自己
         </button>
-        <button id="stage-btn-3" onclick="switchStage(3)" class="poke-btn px-2.5 sm:px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-100 whitespace-nowrap">
+        <button id="stage-btn-3" onclick="switchStage(3)" class="poke-btn stage-tab-btn px-2.5 sm:px-5 lg:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-lg lg:text-xl font-black bg-slate-100 text-slate-700 hover:bg-amber-100 leading-snug text-center">
           🍽️ 階段三：獲取食物
         </button>
       </nav>
 
       <!-- Sound & Badge Progress -->
-      <div class="flex items-center gap-1.5 sm:gap-2 order-2 lg:order-3">
+      <div class="flex items-center gap-1.5 sm:gap-2 order-2 xl:order-3">
         <button id="reset-btn" onclick="resetCurrentStage()" class="poke-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-amber-200 hover:bg-amber-300 text-slate-900" title="重設目前階段的選擇與環境">
           🔄 重設
         </button>
@@ -256,11 +252,11 @@
       </div>
     </header>
 
-    <!-- Main Split Layout: Left Viewport + Dialogue | Right Control Deck -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 lg:gap-4 items-stretch flex-1">
+    <!-- Main Split Layout: Desktop = Left/Right | iPhone & iPad = Top/Bottom -->
+    <div class="main-split-grid gap-3 lg:gap-4 items-stretch flex-1">
 
-      <!-- Left Column (7 cols): Viewport + Textbook Dialogue Box -->
-      <section class="lg:col-span-7 xl:col-span-7 min-w-0 flex flex-col justify-between gap-2.5 sm:gap-3">
+      <!-- Left / Top Section: Viewport + Textbook Dialogue Box -->
+      <section class="left-stage-col min-w-0 flex flex-col justify-between gap-2.5 sm:gap-3">
         <!-- Screen Frame -->
         <div class="gba-bezel p-2 sm:p-2.5 lg:p-3 relative flex-1 flex flex-col justify-center">
           <div class="flex items-center justify-between text-xs text-slate-300 font-bold px-1 mb-1.5 gap-2">
@@ -298,8 +294,8 @@
         </div>
       </section>
 
-      <!-- Right Column (5 cols): Animal Selector, Environment Controls & Status Bars -->
-      <aside class="lg:col-span-5 xl:col-span-5 min-w-0 flex flex-col justify-between gap-2.5 sm:gap-3 text-base lg:text-[17px]">
+      <!-- Right / Bottom Section: Animal Selector, Environment Controls & Status Bars -->
+      <aside class="right-control-col min-w-0 flex flex-col justify-between gap-2.5 sm:gap-3 text-base lg:text-[17px]">
 
         <!-- Animal Selector & Sandbox Controls -->
         <div class="poke-box p-3.5 sm:p-4 lg:p-5 flex-1 flex flex-col justify-center overflow-y-auto">
@@ -2216,7 +2212,7 @@
       } else if (state.subMode === 'snail') {
         drawSnailSprite(ctx, state.playerX, state.playerY, t, sleeping);
       } else {
-        drawEmoteBubble(ctx, 320, 236, '請在右側選擇一種動物開始觀察', '#f8fafc');
+        drawEmoteBubble(ctx, 320, 236, '請先選擇一種動物開始觀察', '#f8fafc');
       }
 
       // 4. Food Markers & Eating Animation
@@ -2315,7 +2311,7 @@
 
       const predInfo = getStage2PredatorInfo();
       if (!state.subMode) {
-        drawEmoteBubble(ctx, 320, 232, '請在右側選擇一種動物與防禦選項進行測試', '#f8fafc');
+        drawEmoteBubble(ctx, 320, 232, '請先選擇一種動物與防禦選項進行測試', '#f8fafc');
         drawPokemonHudBox(ctx, 16, 16, '待選天敵', 20, '戰意', 50, '尚未選擇');
         drawPokemonHudBox(ctx, 400, 322, '尚未選擇', 20, '防禦', 50, '待選擇');
         return;
@@ -3524,7 +3520,7 @@
       } else if (state.subMode === 'mantis') {
         renderMantisScene2D(ctx, t);
       } else {
-        drawEmoteBubble(ctx, 320, 210, '請在右側選擇一種動物並自行設定覓食條件', '#f8fafc');
+        drawEmoteBubble(ctx, 320, 210, '請先選擇一種動物並自行設定覓食條件', '#f8fafc');
       }
 
       const fHud = getStage3HudSummary();
@@ -5255,7 +5251,7 @@
           '🧭',
           '生態觀察沙盒：請自行作出選擇',
           '尚未選擇',
-          `請先在右側選擇一種動物，並自行調整環境、身體特徵或食物條件，觀察動物在不同情況下的適應與結果！`
+          `請先選擇一種動物，並自行調整環境、身體特徵或食物條件，觀察動物在不同情況下的適應與結果！`
         );
         return;
       }
@@ -5728,8 +5724,8 @@
       [1, 2, 3].forEach(n => {
         const btn = document.getElementById(`stage-btn-${n}`);
         btn.className = n === stageNum
-          ? 'poke-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-amber-300 text-slate-900 whitespace-nowrap'
-          : 'poke-btn px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-slate-100 text-slate-700 hover:bg-amber-100 whitespace-nowrap';
+          ? 'poke-btn stage-tab-btn px-2.5 sm:px-5 lg:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-lg lg:text-xl font-black bg-amber-300 text-slate-900 leading-snug text-center'
+          : 'poke-btn stage-tab-btn px-2.5 sm:px-5 lg:px-6 py-2.5 sm:py-3 rounded-2xl text-sm sm:text-lg lg:text-xl font-black bg-slate-100 text-slate-700 hover:bg-amber-100 leading-snug text-center';
       });
 
       const modeTitle = document.getElementById('screen-mode-title');
@@ -6108,12 +6104,12 @@
       if (state.subMode === 'giraffe') {
         return `
           <div>
-            <div class="flex justify-between text-xs sm:text-sm font-black mb-1">
+            <div class="flex justify-between text-sm sm:text-base font-black mb-1">
               <span>🦒 調整長頸鹿頸部長度</span>
-              <span class="text-slate-700">${Math.round(((state.giraffeNeck - 35) / 70) * 100)}%</span>
+              <span id="val-giraffe-neck" class="text-slate-700">${Math.round(((state.giraffeNeck - 35) / 70) * 100)}%</span>
             </div>
-            <input type="range" min="35" max="105" value="${state.giraffeNeck}" oninput="onGiraffeNeck(this.value)">
-            <div class="flex justify-between text-xs font-bold text-slate-500 mt-1"><span>較短</span><span>較長</span></div>
+            <input id="slider-giraffe-neck" type="range" min="35" max="105" step="0.5" value="${state.giraffeNeck}" oninput="onGiraffeNeck(this.value)">
+            <div class="flex justify-between text-xs sm:text-sm font-bold text-slate-500 mt-1"><span>較短</span><span>較長</span></div>
           </div>
         `;
       } else if (state.subMode === 'bird') {
@@ -6189,7 +6185,10 @@
     }
     function onGiraffeNeck(val) {
       state.giraffeNeck = Number(val);
-      renderControls();
+      const pctEl = document.getElementById('val-giraffe-neck');
+      if (pctEl) {
+        pctEl.textContent = `${Math.round(((state.giraffeNeck - 35) / 70) * 100)}%`;
+      }
       evaluateScienceAndUI();
     }
     function setBird(k, v) {
@@ -6407,7 +6406,16 @@
       }
     }
 
+    function applyResponsiveDeviceClass() {
+      const ua = navigator.userAgent || '';
+      const isIPhoneOrIPad = /iPhone|iPad|iPod/i.test(ua)
+        || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      document.body.classList.toggle('is-ios-ipad', isIPhoneOrIPad);
+    }
+
     window.onload = function () {
+      applyResponsiveDeviceClass();
+      window.addEventListener('resize', applyResponsiveDeviceClass);
       initInputs();
       renderControls();
       evaluateScienceAndUI();
