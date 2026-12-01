@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>動物怎樣適應環境 — 自然生態互動沙盒</title>
+  <title>動物怎樣適應環境</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts -->
@@ -32,9 +32,9 @@
     }
     /* Full-Viewport Adaptive Console Shell (iPhone / iPad / Desktop) */
     .pokedex-shell {
-      background: linear-gradient(145deg, #dc2626 0%, #b91c1c 100%);
-      border: 3px solid #7f1d1d;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.5), inset 0 2px 4px rgba(255,255,255,0.32);
+      background: linear-gradient(145deg, #2c256b 0%, #1e1b4b 55%, #121033 100%);
+      border: 3px solid #09081d;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.58), inset 0 2px 4px rgba(255,255,255,0.22);
     }
     @media (min-width: 1024px) {
       .pokedex-shell {
@@ -119,6 +119,10 @@
       .landscape-compact-dialog {
         min-height: 88px !important;
         padding: 0.625rem 0.875rem !important;
+      }
+      .school-crest-wrap svg,
+      .school-crest-wrap img {
+        height: 2.5rem !important;
       }
     }
     @media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
@@ -231,20 +235,63 @@
   <main class="pokedex-shell w-full max-w-none flex-1 rounded-2xl lg:rounded-3xl p-2.5 sm:p-3.5 lg:p-4 flex flex-col">
 
     <!-- Top Pokédex LED Lights & Stage Gym Tabs -->
-    <header class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b-4 border-red-900/60">
-      <!-- Left Pokédex Camera Lens & Title -->
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-sky-400 border-3 sm:border-4 border-white shadow-inner flex items-center justify-center relative shrink-0">
-          <div class="w-3 h-3 rounded-full bg-white/80 absolute top-1 left-1"></div>
+    <header class="flex flex-wrap items-center justify-between gap-2 pb-2.5 mb-2.5 border-b-4 border-indigo-950/60">
+      <!-- Left School Crest Logo, Title & Credit -->
+      <div class="flex items-center gap-2.5 sm:gap-3 min-w-0">
+        <div class="school-crest-wrap flex items-center shrink-0">
+          <!-- 若本地同資料夾有 Poster_A3.png 則直接載入，否則自動顯示高解析度向量校徽標誌 -->
+          <img
+            src="Poster_A3.png"
+            alt="中華基督教會全完第一小學校徽"
+            class="h-12 sm:h-14 lg:h-16 w-auto object-contain drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]"
+            onerror="this.classList.add('hidden'); document.getElementById('school-crest-fallback').classList.remove('hidden');"
+          />
+          <div id="school-crest-fallback" class="hidden flex items-center gap-2">
+            <svg viewBox="0 0 110 126" class="h-12 sm:h-14 lg:h-16 w-auto shrink-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.4)]" role="img" aria-label="中華基督教會全完第一小學盾徽">
+              <defs>
+                <clipPath id="cy-inner-shield">
+                  <path d="M55 15 C65 23 78 25 90 23 L88 58 C86 82 72 99 55 111 C38 99 24 82 22 58 L20 23 C32 25 45 23 55 15 Z" />
+                </clipPath>
+                <path id="cy-crest-wave" d="M 20 64 C 31 59, 43 60, 55 64 C 67 67, 79 59, 90 63" />
+              </defs>
+              <!-- 外層白邊襯底與紅色盾形外框 -->
+              <path d="M55 2 C68 14 84 16 101 14 L99 58 C97 89 79 110 55 124 C31 110 13 89 11 58 L9 14 C26 16 42 14 55 2 Z" fill="#ffffff" />
+              <path d="M55 6 C67 17 82 19 98 17 L96 58 C94 87 77 107 55 121 C33 107 16 87 14 58 L12 17 C28 19 43 17 55 6 Z" fill="#d31118" />
+              <path d="M55 12 C66 21 80 23 93 21 L91 58 C89 84 74 102 55 115 C36 102 21 84 19 58 L17 21 C30 23 44 21 55 12 Z" fill="#ffffff" />
+
+              <!-- 盾徽內部三層結構 -->
+              <g clip-path="url(#cy-inner-shield)">
+                <rect x="15" y="12" width="80" height="52" fill="#d31118" />
+                <rect x="15" y="62" width="80" height="54" fill="#1b2956" />
+                <!-- 中央白色波浪帶 -->
+                <path d="M 15 53 C 28 46, 41 47, 55 52 C 69 56, 82 46, 95 51 L 95 72 C 82 67, 69 76, 55 72 C 41 68, 28 67, 15 73 Z" fill="#ffffff" />
+
+                <!-- 上方 CCC 三環標誌 -->
+                <path d="M 47.5 33.5 A 6.6 6.6 0 1 0 47.5 43.0" fill="none" stroke="#ffffff" stroke-width="3.3" />
+                <path d="M 58.0 25.5 A 6.6 6.6 0 1 0 58.0 35.0" fill="none" stroke="#d31118" stroke-width="5.0" />
+                <path d="M 58.0 25.5 A 6.6 6.6 0 1 0 58.0 35.0" fill="none" stroke="#ffffff" stroke-width="3.3" />
+                <path d="M 66.0 33.5 A 6.6 6.6 0 1 0 66.0 43.0" fill="none" stroke="#d31118" stroke-width="5.0" />
+                <path d="M 66.0 33.5 A 6.6 6.6 0 1 0 66.0 43.0" fill="none" stroke="#ffffff" stroke-width="3.3" />
+
+                <!-- 波浪帶英文校名 -->
+                <text font-family="Georgia, 'Times New Roman', serif" font-size="5.7" font-weight="bold" fill="#233567" textLength="68" lengthAdjust="spacingAndGlyphs">
+                  <textPath href="#cy-crest-wave" startOffset="0%">Chuen Yuen First Primary School</textPath>
+                </text>
+
+                <!-- 下方全完 I 字樣 -->
+                <text x="55" y="89.5" text-anchor="middle" fill="#ffffff" font-family="'Noto Sans TC', sans-serif" font-weight="900" font-size="18" letter-spacing="2.5">全完</text>
+                <path d="M51.8 96 H58.2 M55 96 V105.5 M51.8 105.5 H58.2" stroke="#ffffff" stroke-width="2.3" stroke-linecap="square" />
+              </g>
+            </svg>
+            <div class="hidden sm:flex flex-col text-white leading-tight drop-shadow">
+              <span class="text-[11px] font-bold tracking-wider text-indigo-100">中華基督教會</span>
+              <span class="text-sm lg:text-base font-black tracking-wide">全完第一小學</span>
+            </div>
+          </div>
         </div>
-        <div class="flex gap-1.5 mr-0.5 hidden md:flex">
-          <span class="w-3 h-3 rounded-full bg-rose-400 border border-slate-900"></span>
-          <span class="w-3 h-3 rounded-full bg-amber-300 border border-slate-900"></span>
-          <span class="w-3 h-3 rounded-full bg-emerald-400 border border-slate-900"></span>
-        </div>
-        <div>
+
+        <div class="min-w-0">
           <h1 class="text-sm sm:text-lg xl:text-xl font-black text-white drop-shadow tracking-wide leading-tight">動物怎樣適應環境</h1>
-          <p class="text-[11px] sm:text-xs text-red-100 font-semibold leading-tight">自然生態互動沙盒模擬器</p>
         </div>
       </div>
 
@@ -261,8 +308,8 @@
         </button>
       </nav>
 
-      <!-- Sound & Badge Progress -->
-      <div class="flex items-center gap-1.5 sm:gap-2 order-2 xl:order-3">
+      <!-- Sound, Badge Progress & Top-Right Credit -->
+      <div class="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2 order-2 xl:order-3 ml-auto xl:ml-0">
         <button id="reset-btn" onclick="resetCurrentStage()" class="poke-btn px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-amber-200 hover:bg-amber-300 text-slate-900" title="重設目前階段的選擇與環境">
           🔄 重設
         </button>
@@ -273,6 +320,10 @@
           <span>🏆</span>
           <span>徽章 <span id="badge-count">0</span>/11</span>
         </button>
+        <div class="inline-flex flex-col items-end px-2.5 py-1 rounded-lg bg-amber-300 text-slate-950 border-2 border-slate-900 text-xs sm:text-sm font-black leading-snug shadow-sm shrink-0">
+          <span>2026-2027 P.6</span>
+          <span>劉SIR製作 😊</span>
+        </div>
       </div>
     </header>
 
@@ -486,10 +537,14 @@
       customBubbleTimer: 0,
       bearFur: false,
       bearFat: false,
+      snakeScales: false,
+      snakeTongueJaw: false,
       snakeHibernate: false,
       camelHump: false,
       camelDesertGear: false,
       sheepWool: false,
+      sheepHooves: false,
+      sheepTeethEyes: false,
 
       // Stage 2 Battle Defense Parameters
       camoEnv: null,        // 'forest' | 'twig' | 'autumn' | null
@@ -973,8 +1028,16 @@
       state.isMoving = false;
       state.facing = spot.drawX >= state.playerX ? 1 : -1;
 
+      // 依身體覓食構造計算進食吸收效率（蛇需分叉舌與彈性顎骨；羊需磨草臼齒與橫瞳）
+      let energyGain = 38;
+      if (state.subMode === 'snake' && !state.snakeTongueJaw) {
+        energyGain = 19;
+      } else if (state.subMode === 'sheep' && !state.sheepTeethEyes) {
+        energyGain = 19;
+      }
+
       // 進食補充動物體力與飽足儲備，並自然消耗少許環境食物量
-      state.energyReserve = Math.min(100, state.energyReserve + 38);
+      state.energyReserve = Math.min(100, state.energyReserve + energyGain);
       // 駱駝進食多汁仙人掌與耐旱灌木時也能補充部分水分！
       if (state.subMode === 'camel' && spot.resourceKey === 'food') {
         state.hydration = Math.min(100, state.hydration + 18);
@@ -1930,28 +1993,22 @@
         drawEmoteBubble(ctx, x, y - 54, '💀 生命值歸零！駱駝因不適應環境或斷糧而死亡', '#fecaca');
       } else if (state.eatingTimer <= 0 && state.drinkingTimer <= 0 && state.customBubbleTimer <= 0) {
         if (polarFrozen) {
-          drawEmoteBubble(ctx, x, y - 58, `🥶 極地嚴寒結冰！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+          drawEmoteBubble(ctx, x, y - 56, `🥶 極地冰封失溫！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (rainforestHumid) {
-          drawEmoteBubble(ctx, x, y - 58, `🌧️ 雨林潮濕泥濘不適應！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+          drawEmoteBubble(ctx, x, y - 56, `🌧️ 雨林潮濕泥濘患病！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (coldChilled) {
-          drawEmoteBubble(ctx, x, y - 58, `🥶 氣溫過低受寒！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+          drawEmoteBubble(ctx, x, y - 56, `🥶 氣溫過低受寒！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (starve.isCollapsed) {
-          drawEmoteBubble(ctx, x, y - 54, '😵 長期沒有食物！駝峰脂肪耗盡體力透支', '#fecaca');
+          drawEmoteBubble(ctx, x, y - 52, '😵 駝峰脂肪耗盡！體力透支', '#fecaca');
         } else if (starve.isHungry) {
-          drawEmoteBubble(
-            ctx,
-            x,
-            y - 58,
-            state.camelHump ? '🐫 缺乏食物！正在分解駝峰脂肪維持生命' : '🥀 沒有食物且未開啟駝峰儲脂！體力迅速流失',
-            '#fef08a'
-          );
-        } else if (inDesert && (!state.camelHump || !state.camelDesertGear)) {
-          drawEmoteBubble(ctx, x, y - 58, '🏜️ 缺乏駝峰脂肪或長睫毛寬腳掌，難以抵擋風沙與乾旱！', '#fde68a');
+          drawEmoteBubble(ctx, x, y - 56, state.camelHump ? '🐫 缺乏食物！正在消耗駝峰脂肪維持能量' : '🥀 缺乏食物且無駝峰儲脂！體力快速下降', '#fef08a');
+        } else if (inDesert && !state.camelDesertGear) {
+          drawEmoteBubble(ctx, x, y - 56, '🌬️ 缺乏長睫毛與寬大腳掌，風沙入眼且雙腳陷沙！', '#fde68a');
         }
       }
     }
 
-    // 4. Sheep (寫實綿羊：OFF 為夏季清爽短毛外觀，ON 為冬季蓬鬆雲朵狀濃密厚羊毛；具橫瞳羊眼、柔順垂耳、分趾偶蹄與低頭吃草／飲水動態)
+    // 4. Sheep (寫實綿羊：濃密厚羊毛／短毛、堅硬分趾偶蹄／柔軟無蹄足端、磨草臼齒與水平橫瞳／窄視野小圓瞳)
     function drawSheepSprite(ctx, x, y, t) {
       const starve = getStarvationInfo();
       const dead = state.isDead;
@@ -1963,14 +2020,20 @@
       const hotWithWool = state.temp >= 26 && state.sheepWool;
 
       const shiver = (!dead && (polarFrozen || coldWithoutWool)) ? Math.sin(t * 36) * 1.8 : 0;
-      const walkPhase = (!dead && state.isMoving) ? t * 9 : 0;
-      const stepA = (!dead && state.isMoving) ? Math.sin(walkPhase) * 6 : 0;
-      const stepB = (!dead && state.isMoving) ? -Math.sin(walkPhase) * 6 : 0;
+      const walkSpeedFreq = state.sheepHooves ? 9.5 : 5.2;
+      const walkPhase = (!dead && state.isMoving) ? t * walkSpeedFreq : 0;
+      const stepAmp = state.sheepHooves ? 6.2 : 3.6;
+      const stepA = (!dead && state.isMoving) ? Math.sin(walkPhase) * stepAmp : 0;
+      const stepB = (!dead && state.isMoving) ? -Math.sin(walkPhase) * stepAmp : 0;
+      // 卸下堅硬分趾偶蹄時，行走會緩慢搖晃顛簸
+      const noHoofWobbleRot = (!dead && state.isMoving && !state.sheepHooves) ? Math.sin(t * 14) * 0.065 : 0;
+      const noHoofLimpY = (!dead && state.isMoving && !state.sheepHooves) ? Math.abs(Math.sin(t * 7)) * 2.4 : 0;
       const grazeDip = dead ? 10 : ((state.eatingTimer > 0 || state.drinkingTimer > 0) ? Math.abs(Math.sin(t * 11)) * 12 : 0);
 
       ctx.save();
-      ctx.translate(x + shiver, y);
+      ctx.translate(x + shiver, y + noHoofLimpY);
       ctx.scale(state.facing, 1);
+      ctx.rotate(noHoofWobbleRot);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
@@ -2012,18 +2075,37 @@
         ctx.lineTo(footX, 23.5);
         ctx.stroke();
 
-        // 深褐色分趾偶蹄
-        ctx.fillStyle = '#334155';
-        ctx.strokeStyle = outlineCol;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(footX - 3.2, 23);
-        ctx.lineTo(footX + 4.2, 23);
-        ctx.lineTo(footX + 5.2, 27.5);
-        ctx.lineTo(footX - 3.2, 27.5);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
+        if (state.sheepHooves) {
+          // ON：堅硬的深色分趾偶蹄與清晰蹄縫細節
+          ctx.fillStyle = '#1e293b';
+          ctx.strokeStyle = outlineCol;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(footX - 3.6, 22.8);
+          ctx.lineTo(footX + 4.4, 22.8);
+          ctx.lineTo(footX + 5.6, 27.8);
+          ctx.lineTo(footX - 3.6, 27.8);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          // 分趾偶蹄中央蹄縫線與角質光澤
+          ctx.strokeStyle = '#cbd5e1';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.moveTo(footX + 1.4, 23.4);
+          ctx.lineTo(footX + 2.1, 27.5);
+          ctx.stroke();
+        } else {
+          // OFF：卸下偶蹄時足端柔軟粉嫩、無硬蹄保護
+          ctx.fillStyle = '#fda4af';
+          ctx.strokeStyle = '#9f1239';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          ctx.ellipse(footX + 0.5, 26.2, 4.2, 2.3, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        }
       };
 
       // 1. 遠側前後羊腿
@@ -2132,58 +2214,75 @@
       ctx.strokeStyle = outlineCol;
       ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.ellipse(2, -7.5, 5.5, 2.6, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(-3, -6.5, 5.5, 2.6, -0.45, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
-      // 羊臉與微拱吻部
+      // 羊臉與微拱鼻樑輪廓
       ctx.fillStyle = skinMain;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
-      ctx.moveTo(-7, -6);
-      ctx.quadraticCurveTo(2, -10.5, 10, -6.5);
-      ctx.lineTo(18.5, -1);
-      ctx.quadraticCurveTo(20.5, 2.5, 16.5, 5.2);
-      ctx.quadraticCurveTo(8, 6.8, -4, 4.5);
-      ctx.quadraticCurveTo(-8, 1, -7, -6);
+      ctx.moveTo(-8, -6);
+      ctx.quadraticCurveTo(2, -10.5, 11, -6.5);
+      ctx.lineTo(18.5, -1.2);
+      ctx.quadraticCurveTo(20, 2.5, 16.5, 4.8);
+      ctx.quadraticCurveTo(8, 6.2, -5, 4.2);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // 頭頂蓬鬆小毛冠（厚羊毛開啟時更飽滿）
-      if (state.sheepWool) {
-        ctx.fillStyle = woolMain;
-        ctx.strokeStyle = outlineCol;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(-2.5, -8.5, 5.6, 0, Math.PI * 2);
-        ctx.arc(3.5, -8.8, 4.8, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
-      // 近側微垂羊耳（內耳柔和粉膚色）
-      ctx.fillStyle = skinMain;
-      ctx.strokeStyle = outlineCol;
-      ctx.lineWidth = 2;
+      // 頭頂蓬鬆羊毛冠（開啟厚毛時更飽滿）
+      ctx.fillStyle = state.sheepWool ? woolMain : shornMain;
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.ellipse(-5.5, -3.2, 7.2, 3.1, 2.65, 0, Math.PI * 2);
+      ctx.arc(-2.5, -8.2, state.sheepWool ? 5.6 : 3.8, 0, Math.PI * 2);
+      ctx.arc(2.5, -8.5, state.sheepWool ? 4.8 : 3.2, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = '#fbcfe8';
+
+      // 近側水平微垂羊耳與粉嫩內耳
+      ctx.fillStyle = skinMain;
       ctx.beginPath();
-      ctx.ellipse(-6, -3, 4.2, 1.4, 2.65, 0, Math.PI * 2);
+      ctx.ellipse(-5.5, -3.5, 6.8, 2.9, 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath();
+      ctx.ellipse(-5.5, -3.3, 4.1, 1.3, 0.28, 0, Math.PI * 2);
       ctx.fill();
 
-      // Y字型羊鼻與微笑嘴線
+      // Y字型羊鼻與磨草臼齒咀嚼顎線細節
+      const chewSlide = (!dead && state.eatingTimer > 0 && state.sheepTeethEyes) ? Math.sin(t * 22) * 1.4 : 0;
       ctx.strokeStyle = '#475569';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
       ctx.moveTo(17.5, 0.5);
       ctx.lineTo(15.2, 2.2);
       ctx.moveTo(16.8, 3.5);
-      ctx.quadraticCurveTo(13, 4, 10.5, 2.8);
+      ctx.quadraticCurveTo(13, 4.2, 9.5, 2.8);
       ctx.stroke();
+
+      if (state.sheepTeethEyes) {
+        // ON：呈現厚實下顎輪廓與頰部磨草臼齒咀嚼細節
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.roundRect(9.2 + chewSlide * 0.5, 2.6, 6.6, 2.2, 0.8);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(11.4 + chewSlide * 0.5, 2.6); ctx.lineTo(11.4 + chewSlide * 0.5, 4.8);
+        ctx.moveTo(13.6 + chewSlide * 0.5, 2.6); ctx.lineTo(13.6 + chewSlide * 0.5, 4.8);
+        ctx.stroke();
+
+        // 飽滿咀嚼肌弧線
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(4.5, 1.5, 3.4, 0.2, Math.PI * 0.95);
+        ctx.stroke();
+      }
 
       // 過熱喘氣吐舌與汗珠（炎熱 ≥26°C 卻穿著厚羊毛，或在沙漠／雨林悶熱時）
       if (!dead && (hotWithWool || desertScorch || rainforestHumid)) {
@@ -2201,7 +2300,7 @@
         ctx.fill();
       }
 
-      // 寫實羊眼（死亡時顯示 ✕ 眼）
+      // 寫實羊眼：ON 為草食動物水平長方橫瞳與廣角視野；OFF 為窄視野圓點瞳孔（死亡時顯示 ✕ 眼）
       if (dead) {
         ctx.strokeStyle = '#0f172a';
         ctx.lineWidth = 2;
@@ -2209,17 +2308,38 @@
         ctx.moveTo(3.2, -5.8); ctx.lineTo(7.8, -1.2);
         ctx.moveTo(7.8, -5.8); ctx.lineTo(3.2, -1.2);
         ctx.stroke();
-      } else {
+      } else if (state.sheepTeethEyes) {
+        // ON：金黃虹膜＋水平長方橫瞳＋廣角視野微光弧
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.65)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(5.5, -3.5, 5.2, -Math.PI * 0.78, Math.PI * 0.22);
+        ctx.stroke();
+
         ctx.fillStyle = '#fef08a';
         ctx.strokeStyle = outlineCol;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.ellipse(5.5, -3.5, 2.9, 2.3, 0, 0, Math.PI * 2);
+        ctx.ellipse(5.5, -3.5, 3.3, 2.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(3.4, -4.3, 4.2, 1.6, 0.7);
+        ctx.fill();
+      } else {
+        // OFF：視野變窄的小圓眼與圓點瞳孔
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(5.5, -3.5, 2.0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.roundRect(3.8, -4.3, 3.4, 1.5, 0.7);
+        ctx.arc(5.5, -3.5, 1.0, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -2243,11 +2363,13 @@
           drawEmoteBubble(ctx, x, y - 54, '🥶 草原寒冬氣溫低！請開啟「濃密厚實的羊毛」保暖', '#dbeafe');
         } else if (hotWithWool) {
           drawEmoteBubble(ctx, x, y - 54, '🥵 天氣炎熱仍披著厚羊毛，難以散熱！請卸下厚毛', '#fde68a');
+        } else if (state.isMoving && !state.sheepHooves) {
+          drawEmoteBubble(ctx, x, y - 54, '🐾 缺乏堅硬分趾偶蹄，足端無保護、行走緩慢搖晃！', '#fef08a');
         }
       }
     }
 
-    // 2. Snake (寫實蛇：流線修長蛇身與鱗紋，寒冬 1~12°C 躲進地下洞穴盤蜷冬眠；在 ≤ 0°C 極地冰原會凍僵無法生存)
+    // 2. Snake (寫實蛇：乾燥堅韌鱗片 vs 裸露皮膚、靈敏分叉舌與彈性顎骨 vs 無吐信窄顎、寒冬洞穴盤蜷冬眠)
     function drawSnakeSprite(ctx, x, y, t, hibernating) {
       const starve = getStarvationInfo();
       const dead = state.isDead;
@@ -2375,14 +2497,22 @@
         ctx.filter = 'grayscale(65%) brightness(0.9)';
       }
 
-      const bodyColor = arcticFrozen ? '#38bdf8' : (starve.isHungry ? '#4d7c0f' : '#16a34a');
-      const bodyDark = arcticFrozen ? '#0284c7' : (starve.isHungry ? '#3f6212' : '#14532d');
-      const dorsalColor = arcticFrozen ? '#e0f2fe' : (starve.isHungry ? '#a3e635' : '#4ade80');
-      const bellyColor = arcticFrozen ? '#f0f9ff' : '#fef08a';
+      const hasScales = state.snakeScales;
+      const bodyColor = arcticFrozen
+        ? '#38bdf8'
+        : (hasScales ? (starve.isHungry ? '#4d7c0f' : '#16a34a') : (starve.isHungry ? '#9ca3af' : '#84a98c'));
+      const bodyDark = arcticFrozen
+        ? '#0284c7'
+        : (hasScales ? (starve.isHungry ? '#3f6212' : '#14532d') : '#52796f');
+      const dorsalColor = arcticFrozen
+        ? '#e0f2fe'
+        : (hasScales ? (starve.isHungry ? '#a3e635' : '#4ade80') : '#cad2c5');
+      const bellyColor = arcticFrozen ? '#f0f9ff' : (hasScales ? '#fde047' : '#fbcfe8');
       const outlineCol = '#1e293b';
 
-      const slitherSpeed = dead ? 0 : (starve.isCollapsed ? 1.5 : (starve.isHungry ? 4.5 : (state.isMoving ? 10 : 5.5)));
-      const waveAmp = dead ? 1.5 : (starve.isCollapsed ? 2.5 : (starve.isHungry ? 5 : 7.5));
+      const baseSlither = hasScales ? (state.isMoving ? 11.5 : 6.0) : (state.isMoving ? 5.2 : 2.8);
+      const slitherSpeed = dead ? 0 : (starve.isCollapsed ? 1.5 : (starve.isHungry ? baseSlither * 0.72 : baseSlither));
+      const waveAmp = dead ? 1.5 : (starve.isCollapsed ? 2.5 : (hasScales ? (starve.isHungry ? 5.2 : 8.0) : 4.2));
       const thin = starve.isHungry ? 0.78 : 1.0;
 
       const pts = [];
@@ -2435,33 +2565,59 @@
       buildSnakeContour();
       ctx.clip();
 
-      ctx.strokeStyle = bellyColor;
-      ctx.lineWidth = 4.5 * thin;
-      ctx.beginPath();
-      pts.forEach((p, idx) => {
-        const by = p.y + p.r * 0.62;
-        if (idx === 0) ctx.moveTo(p.x, by);
-        else ctx.lineTo(p.x, by);
-      });
-      ctx.stroke();
-
-      ctx.fillStyle = bodyDark;
-      for (let i = 4; i < pts.length - 2; i += 4) {
-        const p = pts[i];
-        const sx = p.r * 0.72;
+      if (hasScales) {
+        // ON：寬大腹鱗帶（幫助地面抓地推進）與立體菱形背鱗（防止體內水分蒸發）
+        ctx.strokeStyle = bellyColor;
+        ctx.lineWidth = 5.4 * thin;
         ctx.beginPath();
-        ctx.moveTo(p.x - sx, p.y - p.r * 0.25);
-        ctx.lineTo(p.x, p.y - p.r * 0.88);
-        ctx.lineTo(p.x + sx, p.y - p.r * 0.25);
-        ctx.lineTo(p.x, p.y + p.r * 0.28);
-        ctx.closePath();
-        ctx.fill();
+        pts.forEach((p, idx) => {
+          const by = p.y + p.r * 0.62;
+          if (idx === 0) ctx.moveTo(p.x, by);
+          else ctx.lineTo(p.x, by);
+        });
+        ctx.stroke();
 
-        ctx.fillStyle = dorsalColor;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y - p.r * 0.35, Math.max(1.2, p.r * 0.28), 0, Math.PI * 2);
-        ctx.fill();
+        // 腹鱗分節橫紋
+        ctx.strokeStyle = '#a16207';
+        ctx.lineWidth = 1.1;
+        for (let i = 3; i < pts.length - 2; i += 2) {
+          const p = pts[i];
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y + p.r * 0.32);
+          ctx.lineTo(p.x - 1.2, p.y + p.r * 0.95);
+          ctx.stroke();
+        }
+
+        // 菱形背鱗花紋
         ctx.fillStyle = bodyDark;
+        for (let i = 3; i < pts.length - 2; i += 3) {
+          const p = pts[i];
+          const sx = p.r * 0.78;
+          ctx.beginPath();
+          ctx.moveTo(p.x - sx, p.y - p.r * 0.22);
+          ctx.lineTo(p.x, p.y - p.r * 0.92);
+          ctx.lineTo(p.x + sx, p.y - p.r * 0.22);
+          ctx.lineTo(p.x, p.y + p.r * 0.34);
+          ctx.closePath();
+          ctx.fill();
+
+          ctx.fillStyle = dorsalColor;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y - p.r * 0.34, Math.max(1.2, p.r * 0.28), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = bodyDark;
+        }
+      } else {
+        // OFF：卸下鱗片時皮膚裸露脆弱、無菱形背鱗與寬腹鱗帶
+        ctx.strokeStyle = bellyColor;
+        ctx.lineWidth = 2.6 * thin;
+        ctx.beginPath();
+        pts.forEach((p, idx) => {
+          const by = p.y + p.r * 0.72;
+          if (idx === 0) ctx.moveTo(p.x, by);
+          else ctx.lineTo(p.x, by);
+        });
+        ctx.stroke();
       }
       ctx.restore();
 
@@ -2470,39 +2626,71 @@
       ctx.lineWidth = 2.2;
       ctx.stroke();
 
+      // 若卸下乾燥堅韌鱗片且處於溫暖／高溫環境，繪製體表水分蒸發散失的小水珠
+      if (!dead && !arcticFrozen && !hasScales && state.temp >= 24) {
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.85)';
+        [-38, -18, 0].forEach((dx, idx) => {
+          const rise = ((t * 18 + idx * 5) % 14);
+          ctx.beginPath();
+          ctx.arc(dx, 4 - rise, 1.9, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
       const neck = pts[pts.length - 1];
       const headX = neck.x + 7;
       const headY = neck.y - 1.5 + chewDip;
 
-      if (!dead && !arcticFrozen && !starve.isHungry && !desertScorch && (Math.sin(t * 9.5) > -0.15 || state.eatingTimer > 0)) {
-        const flick = 18 + Math.sin(t * 26) * 4;
+      // ON：靈敏分叉紅舌吐信探測獵物氣味（卸下時不吐信）
+      if (state.snakeTongueJaw && !dead && !arcticFrozen && !desertScorch && (Math.sin(t * 9.5) > -0.25 || state.eatingTimer > 0)) {
+        const flick = 19 + Math.sin(t * 26) * 4.5;
         ctx.strokeStyle = '#dc2626';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
         ctx.moveTo(headX + 12, headY + 1.5);
         ctx.lineTo(headX + flick, headY + 1.5);
-        ctx.lineTo(headX + flick + 4.5, headY - 1.5);
+        ctx.lineTo(headX + flick + 5, headY - 1.8);
         ctx.moveTo(headX + flick, headY + 1.5);
-        ctx.lineTo(headX + flick + 4.5, headY + 4.5);
+        ctx.lineTo(headX + flick + 5, headY + 4.8);
         ctx.stroke();
       }
 
+      // 蛇頭與上下顎（開啟彈性顎骨時，進食會大幅張開彈性下顎並顯示上下顎骨結構線）
+      const jawStretch = (state.snakeTongueJaw && state.eatingTimer > 0 && !dead) ? 3.6 : 0;
       ctx.fillStyle = bodyColor;
       ctx.strokeStyle = outlineCol;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       ctx.moveTo(headX - 8, headY - 6.8 * thin);
       ctx.bezierCurveTo(headX, headY - 9.2 * thin, headX + 10, headY - 6.5 * thin, headX + 14.5, headY - 1.2);
-      ctx.quadraticCurveTo(headX + 16.5, headY + 1.2, headX + 13, headY + 4.2);
-      ctx.quadraticCurveTo(headX + 4, headY + 6.8 * thin, headX - 8, headY + 5.6 * thin);
+      ctx.quadraticCurveTo(headX + 16.5, headY + 1.2, headX + 13, headY + 4.2 + jawStretch);
+      ctx.quadraticCurveTo(headX + 4, headY + 6.8 * thin + jawStretch, headX - 8, headY + 5.6 * thin);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      ctx.fillStyle = dorsalColor;
-      ctx.beginPath();
-      ctx.ellipse(headX + 2, headY - 4.2 * thin, 5.5, 1.8, -0.1, 0, Math.PI * 2);
-      ctx.fill();
+      if (state.snakeTongueJaw) {
+        // ON：清晰繪製上下彈性顎骨線條與後方可動方骨關節點
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(headX + 13.8, headY + 1.4);
+        ctx.quadraticCurveTo(headX + 4, headY + 2.6 + jawStretch * 0.45, headX - 5.2, headY + 1.2);
+        ctx.lineTo(headX - 3.2, headY + 4.4 + jawStretch * 0.5);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(headX - 5.2, headY + 1.2, 1.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      if (hasScales) {
+        ctx.fillStyle = dorsalColor;
+        ctx.beginPath();
+        ctx.ellipse(headX + 2, headY - 4.2 * thin, 5.5, 1.8, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       ctx.fillStyle = '#0f172a';
       ctx.beginPath();
@@ -2550,7 +2738,7 @@
 
       if (dead) {
         drawEmoteBubble(ctx, x, y - 36, '💀 生命值歸零！蛇因不適應環境或斷糧而死亡', '#fecaca');
-      } else if (state.eatingTimer <= 0) {
+      } else if (state.eatingTimer <= 0 && state.drinkingTimer <= 0 && state.customBubbleTimer <= 0) {
         if (arcticFrozen) {
           drawEmoteBubble(ctx, x, y - 36, `🥶 極地冰封凍僵！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (coldWinter && !hibernating) {
@@ -2561,6 +2749,10 @@
           drawEmoteBubble(ctx, x, y - 34, '😵 溫暖缺糧無法冬眠！體力耗盡', '#fecaca');
         } else if (starve.isHungry) {
           drawEmoteBubble(ctx, x, y - 34, '🥀 沒有青蛙與田鼠！身體消瘦虛弱', '#fef08a');
+        } else if (!hasScales && state.temp >= 26 && state.hydration < 68) {
+          drawEmoteBubble(ctx, x, y - 36, '💧 缺乏乾燥堅韌鱗片，皮膚裸露水分流失且爬行緩慢！', '#fde68a');
+        } else if (!hasScales && state.isMoving) {
+          drawEmoteBubble(ctx, x, y - 36, '🛡️ 未開啟腹鱗與背鱗，抓地力弱、爬行速度變慢！', '#fef08a');
         }
       }
     }
@@ -2697,11 +2889,13 @@
         }
 
         // 進食回復能量的上升光點
+        const halfEfficiency = (state.subMode === 'snake' && !state.snakeTongueJaw)
+          || (state.subMode === 'sheep' && !state.sheepTeethEyes);
         ctx.save();
-        ctx.fillStyle = '#16a34a';
+        ctx.fillStyle = halfEfficiency ? '#d97706' : '#16a34a';
         ctx.font = '900 13px "Noto Sans TC", sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('✨ +飽足能量', state.playerX, state.playerY - 34 - progress * 18);
+        ctx.fillText(halfEfficiency ? '⚠️ +飽足能量（吸收減半）' : '✨ +飽足能量', state.playerX, state.playerY - 34 - progress * 18);
         ctx.restore();
 
         const msg = sp.type === 'fish'
@@ -2709,11 +2903,13 @@
           : (sp.type === 'cactus'
             ? '😋 厚實嘴唇不怕尖刺！進食仙人掌補充能量與水分'
             : (sp.type === 'mouse'
-              ? '😋 成功捕食鼠類！體力回復'
+              ? (state.snakeTongueJaw ? '😋 彈性顎骨張大完整吞食鼠類！能量充足' : '😣 缺乏分叉舌與彈性顎骨，吞食效率減半！')
               : (sp.type === 'frog'
-                ? '😋 成功捕食青蛙！體力回復'
-                : (state.subMode === 'sheep' ? '😋 羊啃食青草嫩葉！補充營養與體力' : '😋 進食灌木嫩葉！營養補充'))));
-        drawEmoteBubble(ctx, state.playerX, state.playerY - 62, msg, '#bbf7d0');
+                ? (state.snakeTongueJaw ? '😋 分叉舌鎖定＋彈性顎骨吞食青蛙！能量充足' : '😣 缺乏分叉舌與彈性顎骨，吞食效率減半！')
+                : (state.subMode === 'sheep'
+                  ? (state.sheepTeethEyes ? '😋 磨草臼齒充分磨碎青草纖維！吸收完整營養' : '😣 缺乏磨草臼齒，青草纖維難消化、吸收減半！')
+                  : '😋 進食灌木嫩葉！營養補充'))));
+        drawEmoteBubble(ctx, state.playerX, state.playerY - 62, msg, halfEfficiency ? '#fef08a' : '#bbf7d0');
       }
 
       // 繪製動物透過水源飲水的動畫（水花波紋＋水分回復提示）
@@ -6000,6 +6196,10 @@
         if (!hib && starve.isHungry) {
           return { name: '蛇', barLabel: '飽足', pct: energyPct, tag: starve.isCollapsed ? '危殆' : '挨餓' };
         }
+        if (!hib && (!state.snakeScales || !state.snakeTongueJaw)) {
+          const traitPct = 36 + (state.snakeScales ? 32 : 0) + (state.snakeTongueJaw ? 30 : 0);
+          return { name: '蛇', barLabel: '適應', pct: traitPct, tag: !state.snakeScales ? '無鱗' : '窄顎' };
+        }
         return { name: '蛇', barLabel: '體力', pct: hib ? 95 : energyPct, tag: hib ? '冬眠' : '活動' };
       } else if (state.subMode === 'sheep') {
         if (starve.isHungry) {
@@ -6011,7 +6211,11 @@
         if (state.temp >= 26) {
           return { name: '羊', barLabel: '散熱', pct: state.sheepWool ? 38 : 94, tag: state.sheepWool ? '悶熱' : '涼爽' };
         }
-        return { name: '羊', barLabel: '狀態', pct: 92, tag: '舒適' };
+        if (!state.sheepHooves || !state.sheepTeethEyes) {
+          const traitPct = 36 + (state.sheepHooves ? 32 : 0) + (state.sheepTeethEyes ? 30 : 0);
+          return { name: '羊', barLabel: '適應', pct: traitPct, tag: !state.sheepHooves ? '無硬蹄' : '缺臼齒' };
+        }
+        return { name: '羊', barLabel: '狀態', pct: 95, tag: '適應' };
       } else {
         if (starve.isHungry) {
           return { name: '駱駝', barLabel: '飽足', pct: energyPct, tag: starve.isCollapsed ? '危殆' : '耗脂' };
@@ -6238,6 +6442,8 @@
             const desertScorch = !suit.suitable;
             if (hib) unlockTask('t2_snake');
             const energyUse = hib ? 12 : (coldWinter ? 84 : (desertScorch ? 95 : 72));
+            const waterPct = Math.round(state.hydration);
+            const snakeBodyTraitScore = (state.snakeScales ? 50 : 15) + (state.snakeTongueJaw ? 48 : 15);
 
             if (desertScorch) {
               setBadgeStyle(statusBadge, `💔 沙漠暴曬不適應！生命值持續扣減 (${hpPct}%)`, 'rose');
@@ -6247,10 +6453,14 @@
               setBadgeStyle(statusBadge, '😵 缺糧虛脫（生存危殆）', 'rose');
             } else if (!hib && starve.isHungry) {
               setBadgeStyle(statusBadge, '🥀 缺乏食物（能量快速流失）', 'amber');
+            } else if (!hib && (!state.snakeScales || !state.snakeTongueJaw)) {
+              setBadgeStyle(statusBadge, !state.snakeScales ? '⚠️ 未裝備鱗片（水分易流失＋爬行慢）' : '⚠️ 未裝備分叉舌與彈性顎骨（吞食減半）', 'amber');
             } else {
-              setBadgeStyle(statusBadge, hib ? '💤 洞穴冬眠節能中' : `🐍 在${res.zoneLabel.slice(2).trim()}活躍覓食`, hib ? 'sky' : 'emerald');
+              setBadgeStyle(statusBadge, hib ? '💤 洞穴冬眠節能中' : `✨ 鱗片與顎骨齊備・在${res.zoneLabel.slice(2).trim()}活躍覓食`, hib ? 'sky' : 'emerald');
             }
 
+            barsHtml += renderPokeStatBar('爬行與捕食構造適應度（鱗片＋分叉舌顎骨）', snakeBodyTraitScore, snakeBodyTraitScore >= 85 ? 'bg-emerald-500' : 'bg-amber-500');
+            barsHtml += renderPokeStatBar('體內水分保持率', waterPct, waterPct > 55 ? 'bg-sky-500' : 'bg-amber-500');
             barsHtml += renderPokeStatBar('能量消耗速度', energyUse, hib ? 'bg-sky-500' : ((coldWinter || desertScorch) ? 'bg-rose-500' : 'bg-amber-500'));
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, energyPct > 50 ? 'bg-emerald-500' : (energyPct > 25 ? 'bg-amber-500' : 'bg-rose-500'));
 
@@ -6288,11 +6498,11 @@
             } else {
               setPokedexDialog(
                 '🐍',
-                hib ? '生態觀察筆記：蛇（寒冬冬眠適應）' : '生態觀察筆記：蛇（覓食與寒冬冬眠）',
-                hib ? '習性：冬眠減少能量消耗' : '適應：溫暖覓食／寒冬冬眠',
+                hib ? '生態觀察筆記：蛇（寒冬冬眠適應）' : '生態觀察筆記：蛇（身體特徵與冬眠習性）',
+                hib ? '習性：冬眠減少能量消耗' : '特徵：乾燥鱗片＋分叉舌彈性顎骨',
                 hib
                   ? `冬天氣溫下降和食物減少時，一些動物例如<span class="kw-highlight">蛇會冬眠</span>，躲在洞穴內不吃不動，以<span class="kw-highlight">減少能量的消耗</span>，度過嚴冬。`
-                  : `動物的生存受<span class="kw-highlight">氣候、水源和食物</span>的多少影響。溫暖時蛇在<span class="kw-highlight">草原</span>與<span class="kw-highlight">熱帶雨林</span>捕食獵物；到了寒冬缺糧時，<span class="kw-highlight">蛇會冬眠</span>以<span class="kw-highlight">減少能量的消耗</span>！`
+                  : `蛇體表覆蓋<span class="kw-highlight">乾燥堅韌的鱗片</span>，能減少體內水分蒸發並靠寬大腹鱗抓地推進；配合<span class="kw-highlight">靈敏分叉舌</span>探測獵物氣味與<span class="kw-highlight">彈性顎骨</span>完整吞食青蛙及田鼠，到了寒冬則會<span class="kw-highlight">冬眠</span>節省能量！`
               );
             }
           }
@@ -6428,10 +6638,10 @@
               '🐑',
               '🚫 棲息地不適應：羊在潮濕雨林持續扣血！',
               `警告：生命值 ${hpPct}/100`,
-              `熱帶雨林終年高溫多雨，羊毛積水悶熱並引發疾病，生命值會持續扣減直至<strong>死亡</strong>。請切換至開闊乾爽的「🌾 草原」！`
+              `熱帶雨林高溫多雨潮濕，羊容易因悶熱與腐蹄病而持續扣減生命值直至<strong>死亡</strong>。請切換至「🌾 草原」觀察羊的適應特徵！`
             );
           } else {
-            // 草原環境：觀察寒冬長厚毛保暖 vs 炎夏換短毛散熱
+            // 草原環境：觀察寒冬長厚毛保暖 vs 炎夏換短毛散熱，以及分趾偶蹄與磨草臼齒橫瞳
             const isCold = state.temp <= 12;
             const isHot = state.temp >= 26;
             const coldMismatch = isCold && !state.sheepWool;
@@ -6442,6 +6652,7 @@
             }
 
             const comfortScore = coldMismatch ? 34 : (hotMismatch ? 38 : 94);
+            const sheepBodyTraitScore = (state.sheepHooves ? 49 : 16) + (state.sheepTeethEyes ? 49 : 16);
             const waterPct = Math.round(state.hydration);
 
             if (starve.isCollapsed) {
@@ -6452,11 +6663,14 @@
               setBadgeStyle(statusBadge, '🥶 寒冬缺乏厚羊毛（熱量快速散失）', 'rose');
             } else if (hotMismatch) {
               setBadgeStyle(statusBadge, '🥵 炎夏披著厚羊毛（悶熱難以散熱）', 'amber');
+            } else if (!state.sheepHooves || !state.sheepTeethEyes) {
+              setBadgeStyle(statusBadge, !state.sheepHooves ? '⚠️ 未開啟分趾偶蹄（行走緩慢搖晃）' : '⚠️ 未開啟磨草臼齒與橫瞳（消化減半）', 'amber');
             } else {
-              setBadgeStyle(statusBadge, isCold ? '✨ 濃密厚羊毛保暖中' : (isHot ? '✨ 夏季短毛清爽散熱' : '🌾 草原舒適吃草中'), 'emerald');
+              setBadgeStyle(statusBadge, isCold ? '✨ 厚羊毛保暖＋偶蹄臼齒齊備' : (isHot ? '✨ 短毛散熱＋偶蹄臼齒齊備' : '✨ 草原適應特徵齊備'), 'emerald');
             }
 
-            barsHtml += renderPokeStatBar('體溫調節與舒適度', comfortScore, comfortScore >= 80 ? 'bg-emerald-500' : 'bg-rose-500');
+            barsHtml += renderPokeStatBar('體溫調節與舒適度（季節毛層）', comfortScore, comfortScore >= 80 ? 'bg-emerald-500' : 'bg-rose-500');
+            barsHtml += renderPokeStatBar('草原行走與消化適應度（偶蹄＋臼齒橫瞳）', sheepBodyTraitScore, sheepBodyTraitScore >= 85 ? 'bg-emerald-500' : 'bg-amber-500');
             barsHtml += renderPokeStatBar('身體水分狀態', waterPct, waterPct > 50 ? 'bg-sky-500' : 'bg-amber-500');
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, energyPct > 50 ? 'bg-emerald-500' : (energyPct > 25 ? 'bg-amber-500' : 'bg-rose-500'));
 
@@ -6486,14 +6700,14 @@
                 '🐑',
                 '☀️ 草原炎夏觀察：厚羊毛阻礙身體散熱！',
                 '提示：請卸下厚毛幫助散熱',
-                `夏天氣溫炎熱（${state.temp}°C），厚重的羊毛會令羊悶熱喘氣！到了夏天，羊會<span class="kw-highlight">換毛（或由牧人剪除厚毛）</span>使毛層變薄，幫助<span class="kw-highlight">散發身體熱量</span>！`
+                `夏天氣溫炎熱（${state.temp}°C），厚重的羊毛會令羊悶熱喘氣！到了夏天，羊會<span class="kw-highlight">換毛（或剪除厚毛）</span>使毛層變薄，幫助<span class="kw-highlight">散發身體熱量</span>！`
               );
             } else {
               setPokedexDialog(
                 '🐑',
-                '生態觀察筆記：羊（草原四季換毛適應）',
-                '特徵：冬長厚毛＋夏換短毛',
-                `生活在四季分明的<span class="kw-highlight">草原</span>上的羊，冬天會長出<span class="kw-highlight">濃密厚實的羊毛</span>以減少熱量散失；到了炎熱的夏天則會<span class="kw-highlight">褪去厚毛（換成短毛）</span>幫助散熱，並啃食青草與飲水維生！`
+                '生態觀察筆記：羊（季節毛層、偶蹄與草食構造）',
+                '特徵：四季毛層＋分趾偶蹄＋磨草臼齒橫瞳',
+                `生活在<span class="kw-highlight">草原</span>的羊，冬天長出<span class="kw-highlight">濃密厚羊毛</span>保暖、炎夏換短毛散熱；四肢長有<span class="kw-highlight">堅硬的分趾偶蹄</span>能穩健行走，並具備<span class="kw-highlight">磨草臼齒與水平橫瞳</span>，能充分磨碎青草纖維及擁有廣闊視野警戒四周！`
               );
             }
           }
@@ -6744,10 +6958,14 @@
         state.customBubbleTimer = 0;
         state.bearFur = false;
         state.bearFat = false;
+        state.snakeScales = false;
+        state.snakeTongueJaw = false;
         state.snakeHibernate = false;
         state.camelHump = false;
         state.camelDesertGear = false;
         state.sheepWool = false;
+        state.sheepHooves = false;
+        state.sheepTeethEyes = false;
       } else if (state.stage === 2) {
         state.camoEnv = null;
         state.camoColor = null;
@@ -7212,21 +7430,25 @@
         `;
       } else if (state.subMode === 'snake') {
         return `
-          <label class="text-sm sm:text-base font-black text-slate-700 block mb-1.5">🎒 切換蛇的寒冬適應習性</label>
+          <label class="text-sm sm:text-base font-black text-slate-700 block mb-1.5">🎒 切換蛇的身體特徵與冬眠習性</label>
           <div class="space-y-2">
+            ${pokeToggleBtn('🛡️ 乾燥堅韌的鱗片（防水分蒸發＋提升爬行速度）', state.snakeScales, 'toggleSnakeTrait("scales")')}
+            ${pokeToggleBtn('👅 靈敏分叉舌與彈性顎骨（探測氣味＋完整吞食獵物）', state.snakeTongueJaw, 'toggleSnakeTrait("tongueJaw")')}
             ${pokeToggleBtn('💤 躲進洞穴冬眠（寒冬缺糧時減少能量消耗）', state.snakeHibernate, 'toggleSnakeHibernate()')}
             <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-400 text-xs sm:text-sm font-bold text-slate-700 leading-snug">
-              💡 請先選擇「🌾 草原」，再把上方「🌡️ 環境氣溫」調低至寒冷（1°C～12°C）進入草原寒冬：當氣溫下降且食物減少時，<strong>蛇需要冬眠</strong>以減少身體能量消耗（亦可直接點擊畫面上的洞穴冬眠）。
+              💡 試試切換<strong>鱗片</strong>與<strong>分叉舌彈性顎骨</strong>比較爬行速度、水分保持與吞食青蛙／田鼠的能量差異；在「🌾 草原」將氣溫調低至 1°C～12°C 則可觀察<strong>蛇冬眠</strong>！
             </div>
           </div>
         `;
       } else if (state.subMode === 'sheep') {
         return `
-          <label class="text-sm sm:text-base font-black text-slate-700 block mb-1.5">🎒 切換羊的季節毛層特徵</label>
+          <label class="text-sm sm:text-base font-black text-slate-700 block mb-1.5">🎒 切換羊的身體特徵與季節毛層</label>
           <div class="space-y-2">
-            ${pokeToggleBtn('🧥 濃密厚實的羊毛（冬季禦寒保暖／夏季卸下散熱）', state.sheepWool, 'toggleSheepWool()')}
+            ${pokeToggleBtn('🧥 濃密厚實的羊毛（冬季保暖／夏季卸下散熱）', state.sheepWool, 'toggleSheepTrait("wool")')}
+            ${pokeToggleBtn('🐾 堅硬的分趾偶蹄（保護足端＋草原穩健行走）', state.sheepHooves, 'toggleSheepTrait("hooves")')}
+            ${pokeToggleBtn('🦷 磨草臼齒與橫瞳闊視野（磨碎青草纖維＋廣角視野）', state.sheepTeethEyes, 'toggleSheepTrait("teethEyes")')}
             <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-400 text-xs sm:text-sm font-bold text-slate-700 leading-snug">
-              💡 請選擇「🌾 草原」並調節「🌡️ 環境氣溫」：寒冬（1°C～12°C）時<strong>羊長出濃密厚毛</strong>保暖；炎夏（≥ 26°C）時<strong>換上清爽短毛（卸下厚毛）</strong>幫助散熱！
+              💡 在「🌾 草原」切換<strong>濃密羊毛</strong>適應寒冬（1°C～12°C）與炎夏（≥ 26°C），並點擊青草與地面觀察<strong>分趾偶蹄</strong>行走速度及<strong>磨草臼齒與橫瞳</strong>的消化效果！
             </div>
           </div>
         `;
@@ -7366,6 +7588,13 @@
       renderControls();
       evaluateScienceAndUI();
     }
+    function toggleSnakeTrait(part) {
+      playSfx('click');
+      if (part === 'scales') state.snakeScales = !state.snakeScales;
+      if (part === 'tongueJaw') state.snakeTongueJaw = !state.snakeTongueJaw;
+      renderControls();
+      evaluateScienceAndUI();
+    }
     function toggleSnakeHibernate() {
       playSfx('click');
       state.snakeHibernate = !state.snakeHibernate;
@@ -7391,8 +7620,13 @@
       evaluateScienceAndUI();
     }
     function toggleSheepWool() {
+      toggleSheepTrait('wool');
+    }
+    function toggleSheepTrait(part) {
       playSfx('click');
-      state.sheepWool = !state.sheepWool;
+      if (part === 'wool') state.sheepWool = !state.sheepWool;
+      if (part === 'hooves') state.sheepHooves = !state.sheepHooves;
+      if (part === 'teethEyes') state.sheepTeethEyes = !state.sheepTeethEyes;
       renderControls();
       evaluateScienceAndUI();
     }
@@ -7516,6 +7750,19 @@
             } else {
               state.hydration = Math.min(98, state.hydration + 1.8 * dt);
             }
+          } else if (state.subMode === 'snake') {
+            // 蛇：開啟乾燥堅韌鱗片能有效防止體內水分蒸發；卸下時皮膚裸露在高溫下水分快速流失
+            if (!starve.sleeping && state.temp > 0) {
+              if (!state.snakeScales) {
+                const bareSkinDrain = state.temp >= 30 ? 9.5 : (state.temp >= 24 ? 5.8 : 2.6);
+                state.hydration = Math.max(5, state.hydration - bareSkinDrain * dt);
+              } else if (res.canAdjustWater && res.effectiveWater <= 15) {
+                const dryEnvDrain = state.temp >= 30 ? 3.2 : 1.5;
+                state.hydration = Math.max(22, state.hydration - dryEnvDrain * dt);
+              } else if (res.canAdjustWater && res.effectiveWater > 20) {
+                state.hydration = Math.min(96, state.hydration + 2.5 * dt);
+              }
+            }
           } else if (res.canAdjustWater && res.effectiveWater <= 15 && !starve.sleeping && state.subMode !== 'polarBear') {
             const waterDrain = state.temp >= 30 ? 8.5 : 4.5;
             state.hydration = Math.max(5, state.hydration - waterDrain * dt);
@@ -7560,11 +7807,13 @@
                 state.lifeHp = Math.max(0, state.lifeHp - 6.5 * dt);
               }
             } else {
-              state.energyReserve = Math.min(96, state.energyReserve + 5 * dt);
-              // 若北極熊在極寒下未裝備濃密毛與厚脂肪，嚴重失溫也會扣減生命值；否則在合適環境穩定回復生命值
+              state.energyReserve = Math.min(100, state.energyReserve + 1.2 * dt);
+              // 若北極熊在極寒下未裝備濃密毛與厚脂肪，嚴重失溫也會扣減生命值；若蛇卸下鱗片導致嚴重脫水亦會耗損體力與生命值
               if (state.subMode === 'polarBear' && (!state.bearFur || !state.bearFat) && state.temp <= -10) {
                 const missingCount = (!state.bearFur ? 1 : 0) + (!state.bearFat ? 1 : 0);
                 state.lifeHp = Math.max(0, state.lifeHp - (missingCount * 3.8) * dt);
+              } else if (state.subMode === 'snake' && !state.snakeScales && state.hydration <= 12) {
+                state.lifeHp = Math.max(0, state.lifeHp - 3.6 * dt);
               } else {
                 state.lifeHp = Math.min(100, state.lifeHp + 8.5 * dt);
               }
@@ -7612,7 +7861,14 @@
 
       if (canMoveStage1) {
         const starve = getStarvationInfo();
-        const baseSpeed = state.subMode === 'camel' ? 135 : 150;
+        let baseSpeed = 150;
+        if (state.subMode === 'camel') {
+          baseSpeed = state.camelDesertGear ? 148 : 112;
+        } else if (state.subMode === 'snake') {
+          baseSpeed = state.snakeScales ? 168 : 92;
+        } else if (state.subMode === 'sheep') {
+          baseSpeed = state.sheepHooves ? 158 : 86;
+        }
         const speed = starve.isHungry ? baseSpeed * 0.55 : baseSpeed;
         let movedByKey = false;
         if (keysDown['ArrowLeft'] || keysDown['KeyA']) { state.playerX -= speed * dt; state.facing = -1; movedByKey = true; }
