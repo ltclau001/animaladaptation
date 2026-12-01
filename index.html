@@ -271,7 +271,7 @@
         </button>
         <button id="badge-btn" onclick="toggleBadgeModal()" class="poke-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-black bg-emerald-300 text-slate-900 flex items-center gap-1">
           <span>🏆</span>
-          <span>徽章 <span id="badge-count">0</span>/10</span>
+          <span>徽章 <span id="badge-count">0</span>/11</span>
         </button>
       </div>
     </header>
@@ -349,7 +349,7 @@
         <div class="flex items-center gap-2.5">
           <span class="text-2xl">🏆</span>
           <div>
-            <h2 class="text-base sm:text-lg font-black text-slate-900">生態探索徽章盒 (10大任務)</h2>
+            <h2 class="text-base sm:text-lg font-black text-slate-900">生態探索徽章盒 (11大任務)</h2>
             <p class="text-xs text-slate-600 font-medium">完成所有適應、保護與覓食實驗，成為自然生態小博士！</p>
           </div>
         </div>
@@ -359,7 +359,7 @@
       <div id="master-banner" class="hidden my-3 p-3 rounded-xl bg-amber-200 border-2 border-slate-900 text-center">
         <div class="text-2xl mb-0.5">👑🌟🎓</div>
         <div class="font-black text-slate-900 text-sm sm:text-base">恭喜成為「自然生態適應小博士」！</div>
-        <div class="text-xs text-slate-700">你已收集全部 10 枚自然適應探索徽章！</div>
+        <div class="text-xs text-slate-700">你已收集全部 11 枚自然適應探索徽章！</div>
       </div>
 
       <div id="tasks-list" class="py-3 space-y-2 overflow-y-auto flex-1 pr-1"></div>
@@ -443,6 +443,7 @@
       { id: 't1_bear', stage: 1, icon: '❄️', title: '極寒保暖徽章（北極熊）', desc: '在「極地」環境同時裝備「濃密的毛」與「厚厚的脂肪」維持體溫' },
       { id: 't2_snake', stage: 1, icon: '🐍', title: '寒冬冬眠徽章（蛇）', desc: '在寒冷缺糧的「草原」(1°C～12°C) 讓蛇躲進洞穴「冬眠」，減少能量消耗' },
       { id: 't3_camel', stage: 1, icon: '🐫', title: '沙漠之舟徽章（駱駝）', desc: '在「沙漠」環境同時開啟「駝峰儲藏脂肪」與「防風沙長睫毛及寬大腳掌」' },
+      { id: 't11_sheep', stage: 1, icon: '🐑', title: '四季換毛徽章（羊）', desc: '在「草原」寒冬 (1°C～12°C) 開啟濃密厚羊毛保暖，或炎夏 (≥26°C) 卸下厚毛幫助散熱' },
       { id: 't4_camo', stage: 2, icon: '🍃', title: '隱身偽裝徽章（保護色/擬態）', desc: '調整身體顏色與環境一致，成功躲過蒼鷹的視線搜捕' },
       { id: 't5_hedgehog', stage: 2, icon: '🦔', title: '尖刺鐵壁徽章（刺蝟硬刺）', desc: '開啟身體硬刺，在遭遇赤狐襲擊時捲成刺球刺痛並嚇退赤狐' },
       { id: 't6_butterfly', stage: 2, icon: '🦋', title: '威嚇眼斑徽章（特別斑紋）', desc: '開啟翅膀擬眼大斑紋，張開雙翅嚇跑捕食昆蟲的山雀' },
@@ -472,6 +473,8 @@
       arcticFish: 70,
       energyReserve: 85, // 飽足與生存能量儲備 (0~100)，缺糧時會消耗下降，進食可回復
       hydration: 85,     // 身體水分狀態 (0~100)，缺水或高溫時下降，透過水源飲水可補充
+      lifeHp: 100,       // 動物生命值 (0~100)，處於不合適環境或極端缺糧時持續扣減，歸零則死亡
+      isDead: false,     // 動物是否已因不適應環境或能量耗盡而死亡
       isMoving: false,
       pendingFoodSpot: null,
       pendingWaterSpot: null,
@@ -486,6 +489,7 @@
       snakeHibernate: false,
       camelHump: false,
       camelDesertGear: false,
+      sheepWool: false,
 
       // Stage 2 Battle Defense Parameters
       camoEnv: null,        // 'forest' | 'twig' | 'autumn' | null
@@ -547,6 +551,14 @@
         if (state.stage === 1) {
           // 尚未選擇動物時，點擊自然環境中的食物與水源不作反應
           if (!state.subMode) return;
+
+          // 若動物已經死亡，無法移動或進食／飲水
+          if (state.isDead) {
+            state.customBubbleText = '💀 動物已死亡！請按「復活」或上方「🔄 重設」按鈕';
+            state.customBubbleTimer = 2.4;
+            playSfx('fail');
+            return;
+          }
 
           // 點擊蛇的冬眠洞穴（x: 155, y: 205）互動
           if (state.subMode === 'snake' && state.temp > 0 && Math.hypot(cx - 155, cy - 205) <= 56) {
@@ -620,13 +632,14 @@
               return;
             }
           }
-
-          // 若蛇在沙漠點擊仙人掌，提示蛇是肉食動物不吃仙人掌
-          if (state.subMode === 'snake' && res.zone === 'desert' && state.food > 5) {
+          // 若蛇或羊在沙漠點擊仙人掌，提示無法進食仙人掌
+          if ((state.subMode === 'snake' || state.subMode === 'sheep') && res.zone === 'desert' && state.food > 5) {
             const cactusCoords = [[505, 196], [552, 282]];
             const clickedCactus = cactusCoords.some(([bx, by]) => Math.hypot(cx - bx, cy - by) <= 48);
             if (clickedCactus) {
-              state.customBubbleText = '🚫 蛇是肉食動物，不吃沙漠仙人掌！';
+              state.customBubbleText = state.subMode === 'snake'
+                ? '🚫 蛇是肉食動物，不吃沙漠仙人掌！'
+                : '🚫 羊沒有駱駝厚實的嘴唇，無法啃食帶刺仙人掌！';
               state.customBubbleTimer = 2.4;
               playSfx('fail');
               return;
@@ -712,7 +725,7 @@
         if (zone === 'polar') {
           return { suitable: false, code: 'snake_arctic_freeze' };
         }
-        if (zone === 'desert' && state.temp >= 34 && state.water <= 25) {
+        if (zone === 'desert' && (state.temp >= 32 || state.water <= 25)) {
           return { suitable: false, code: 'snake_desert_scorch' };
         }
         return { suitable: true, code: 'ok' };
@@ -726,6 +739,18 @@
         }
         if (state.temp <= 8) {
           return { suitable: false, code: 'camel_cold_chilled' };
+        }
+        return { suitable: true, code: 'ok' };
+      }
+      if (state.subMode === 'sheep') {
+        if (zone === 'polar') {
+          return { suitable: false, code: 'sheep_polar_freeze' };
+        }
+        if (zone === 'desert') {
+          return { suitable: false, code: 'sheep_desert_scorch' };
+        }
+        if (zone === 'rainforest') {
+          return { suitable: false, code: 'sheep_rainforest_humid' };
         }
         return { suitable: true, code: 'ok' };
       }
@@ -789,7 +814,7 @@
         };
       } else {
         const isColdSavanna = state.temp <= 12;
-        const cappedFood = isColdSavanna ? Math.min(state.food, 25) : state.food;
+        const cappedFood = isColdSavanna ? Math.min(state.food, 35) : state.food;
         info = {
           zone: 'savanna',
           zoneLabel: isColdSavanna ? '🌾 草原（寒冬）' : '🌾 草原',
@@ -797,12 +822,12 @@
           effectiveWater: state.water,
           canAdjustBerries: true,
           effectiveBerries: cappedFood,
-          maxBerries: isColdSavanna ? 35 : 100,
+          maxBerries: isColdSavanna ? 40 : 100,
           canAdjustArcticFish: false,
           effectiveFoodForAnimal: state.subMode === 'polarBear' ? 0 : (isColdSavanna && state.subMode === 'snake' ? Math.min(cappedFood, 15) : cappedFood),
           notices: isColdSavanna
-            ? ['🍂 草原寒冬（1°C～12°C）：氣溫下降且獵物稀少，蛇需要躲入洞穴冬眠以減少能量消耗']
-            : ['🌾 草原：視野開闊、四季分明，溫暖時有水池、灌木與草叢小型獵物']
+            ? ['🍂 草原寒冬（1°C～12°C）：氣溫下降，蛇需要冬眠節能，而羊需要長出濃密厚羊毛保暖']
+            : ['🌾 草原：視野開闊、四季分明，適合羊啃食青草嫩葉，也有水池與小型獵物']
         };
       }
 
@@ -817,6 +842,12 @@
         info.notices.unshift('⚠️ 棲息地不符：駱駝無法在終年冰封的「❄️ 極地 (≤ 0°C)」生存！極地嚴寒無耐旱植物可吃。');
       } else if (state.subMode === 'camel' && zone === 'rainforest') {
         info.notices.unshift('⚠️ 棲息地不符：熱帶雨林過於悶熱潮濕且地面泥濘！駱駝寬大的肉墊腳掌適合乾燥沙地，在潮濕雨林易滑倒及患上皮膚與蹄部疾病。');
+      } else if (state.subMode === 'sheep' && zone === 'polar') {
+        info.notices.unshift('⚠️ 棲息地不符：極地終年冰封（≤ 0°C）完全沒有青草與灌木可吃，羊無法在極地生存！請切換至「🌾 草原」觀察羊的四季換毛適應。');
+      } else if (state.subMode === 'sheep' && zone === 'desert') {
+        info.notices.unshift('⚠️ 棲息地不符：沙漠酷熱乾旱且只有帶刺仙人掌，羊缺乏青草與水源會過熱脫水！請切換至「🌾 草原」觀察。');
+      } else if (state.subMode === 'sheep' && zone === 'rainforest') {
+        info.notices.unshift('⚠️ 棲息地不符：熱帶雨林終年高溫多雨潮濕，羊毛容易吸水悶熱並引發皮膚病與腐蹄病，不適合羊生存！');
       }
 
       return info;
@@ -831,21 +862,26 @@
 
     function isCreatureClimateFrozen() {
       if (state.stage !== 1 || !state.subMode) return false;
-      return (state.subMode === 'snake' || state.subMode === 'camel') && state.temp <= 0;
+      return (state.subMode === 'snake' || state.subMode === 'camel' || state.subMode === 'sheep') && state.temp <= 0;
+    }
+
+    function isCreatureDead() {
+      return state.stage === 1 && Boolean(state.subMode) && state.isDead;
     }
 
     function getStarvationInfo() {
       if (!state.subMode) {
-        return { foodAmt: 0, sleeping: false, isHungry: false, isCollapsed: false };
+        return { foodAmt: 0, sleeping: false, isHungry: false, isCollapsed: false, isDead: false };
       }
       const res = getClimateResourceInfo();
       const suit = getHabitatSuitability();
       const foodAmt = res.effectiveFoodForAnimal;
       const sleeping = isCreatureSleeping();
       const isHungry = foodAmt <= 15;
-      const isCollapsed = (!sleeping && isHungry && state.energyReserve <= 24)
-        || (!suit.suitable && state.energyReserve <= 24);
-      return { foodAmt, sleeping, isHungry, isCollapsed };
+      const isCollapsed = state.isDead
+        || (!sleeping && isHungry && state.energyReserve <= 24)
+        || (!suit.suitable && (state.energyReserve <= 24 || state.lifeHp <= 35));
+      return { foodAmt, sleeping, isHungry, isCollapsed, isDead: state.isDead };
     }
 
     function isCreatureCollapsed() {
@@ -904,7 +940,7 @@
           });
         }
       } else if (res.canAdjustBerries && res.effectiveBerries > 5 && state.subMode !== 'polarBear') {
-        // 熱帶雨林與草原：蛇在溫暖季節捕食青蛙與田鼠；駱駝進食灌木樹葉
+        // 熱帶雨林與草原：蛇在溫暖季節捕食青蛙與田鼠；駱駝與羊進食灌木青草嫩葉
         if (state.subMode === 'snake' && state.temp <= 12) return spots;
         const bushPositions = [[505, 190], [552, 278], [472, 334]];
         bushPositions.forEach(([bx, by], idx) => {
@@ -920,7 +956,7 @@
             resourceKey: 'food',
             label: state.subMode === 'snake'
               ? (isMouse ? '🐭 點擊捕食田鼠' : '🐸 點擊捕食青蛙')
-              : '🌿 點擊進食灌木嫩葉'
+              : (state.subMode === 'sheep' ? '🌿 點擊進食青草嫩葉' : '🌿 點擊進食灌木嫩葉')
           });
         });
       }
@@ -1019,14 +1055,16 @@
       ctx.fillText(name, x + 12, y + 24);
 
       // Status pill tag
+      const isDangerTag = tagText === '死亡' || tagText === '扣血中' || tagText === '危殆';
       const tagW = Math.max(44, ctx.measureText(tagText).width + 14);
-      drawRoundedBox(ctx, x + 122, y + 8, tagW, 20, 6, '#38bdf8', '#0f172a', 2);
-      ctx.fillStyle = '#0f172a';
+      drawRoundedBox(ctx, x + 122, y + 8, tagW, 20, 6, isDangerTag ? '#ef4444' : '#38bdf8', '#0f172a', 2);
+      ctx.fillStyle = isDangerTag ? '#ffffff' : '#0f172a';
       ctx.font = '900 11px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText(tagText, x + 122 + tagW / 2, y + 22);
 
       ctx.textAlign = 'right';
+      ctx.fillStyle = '#0f172a';
       ctx.font = '800 12px "Inter", sans-serif';
       ctx.fillText(`Lv.${lv}`, x + 212, y + 23);
 
@@ -1037,11 +1075,13 @@
       ctx.font = '900 10px "Noto Sans TC", sans-serif';
       ctx.fillText(barLabel, x + 19, y + 46);
 
-      const barW = Math.max(4, (clamped / 100) * 144);
-      ctx.fillStyle = clamped > 55 ? '#22c55e' : (clamped > 25 ? '#f59e0b' : '#ef4444');
-      ctx.beginPath();
-      ctx.roundRect(x + 58, y + 38, barW, 9, 4);
-      ctx.fill();
+      if (clamped > 0) {
+        const barW = Math.max(4, (clamped / 100) * 144);
+        ctx.fillStyle = clamped > 55 ? '#22c55e' : (clamped > 25 ? '#f59e0b' : '#ef4444');
+        ctx.beginPath();
+        ctx.roundRect(x + 58, y + 38, barW, 9, 4);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
@@ -1362,13 +1402,14 @@
     // 1. Polar Bear (寫實北極熊：肩峰隆起、流線長吻、厚實熊掌、濃密禦寒毛皮與皮下厚脂肪層)
     function drawPolarBearSprite(ctx, x, y, t) {
       const starve = getStarvationInfo();
+      const dead = state.isDead;
       const overheated = state.temp > 0;
       const unprotectedCold = !overheated && (!state.bearFur || !state.bearFat);
-      const shiver = unprotectedCold ? Math.sin(t * 38) * 1.8 : 0;
-      const walkPhase = state.isMoving ? t * 8 : 0;
-      const stepA = state.isMoving ? Math.sin(walkPhase) * 6.5 : 0;
-      const stepB = state.isMoving ? -Math.sin(walkPhase) * 6.5 : 0;
-      const eatDip = state.eatingTimer > 0 ? Math.abs(Math.sin(t * 12)) * 8 : 0;
+      const shiver = (!dead && unprotectedCold) ? Math.sin(t * 38) * 1.8 : 0;
+      const walkPhase = (!dead && state.isMoving) ? t * 8 : 0;
+      const stepA = (!dead && state.isMoving) ? Math.sin(walkPhase) * 6.5 : 0;
+      const stepB = (!dead && state.isMoving) ? -Math.sin(walkPhase) * 6.5 : 0;
+      const eatDip = (!dead && state.eatingTimer > 0) ? Math.abs(Math.sin(t * 12)) * 8 : 0;
 
       ctx.save();
       ctx.translate(x + shiver, y);
@@ -1382,7 +1423,11 @@
       ctx.ellipse(-2, 29, 46, 8.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      if (starve.isCollapsed) {
+      if (dead) {
+        ctx.translate(0, 16);
+        ctx.rotate(0.24);
+        ctx.filter = 'grayscale(65%) brightness(0.92)';
+      } else if (starve.isCollapsed) {
         ctx.translate(0, 12);
         ctx.rotate(0.1);
       }
@@ -1511,7 +1556,7 @@
       ctx.fill();
 
       // 過熱吐舌喘氣與汗珠 vs 正常深色熊眼
-      if (overheated) {
+      if (overheated && !dead) {
         ctx.fillStyle = '#fb7185';
         ctx.strokeStyle = outlineCol;
         ctx.lineWidth = 1.4;
@@ -1526,16 +1571,27 @@
         ctx.fill();
       }
 
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(6.5, -4.2, 2.1, 0, Math.PI * 2);
-      ctx.fill();
+      if (dead) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(4.2, -6.5); ctx.lineTo(8.8, -1.9);
+        ctx.moveTo(8.8, -6.5); ctx.lineTo(4.2, -1.9);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(6.5, -4.2, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
       ctx.restore();
 
-      if (state.eatingTimer <= 0 && state.customBubbleTimer <= 0) {
+      if (dead) {
+        drawEmoteBubble(ctx, x, y - 50, '💀 生命值歸零！北極熊因不適應環境或斷糧而死亡', '#fecaca');
+      } else if (state.eatingTimer <= 0 && state.customBubbleTimer <= 0) {
         if (overheated) {
-          drawEmoteBubble(ctx, x, y - 54, state.temp >= 15 ? '🥵 嚴重過熱中暑！北極熊只能在極地生存' : '⚠️ 沒有海冰獵場！北極熊只能在極地生存', '#fecaca');
+          drawEmoteBubble(ctx, x, y - 54, `🥵 嚴重過熱不適應！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (starve.isCollapsed) {
           drawEmoteBubble(ctx, x, y - 50, '😵 沒有魚群獵物！脂肪耗盡體力透支', '#fecaca');
         } else if (starve.isHungry) {
@@ -1549,17 +1605,18 @@
     // 3. Camel (高擬真雙峰造型駱駝：清晰分明的前後兩個駝峰、頸下長毛、U型彎曲長頸、厚唇與可閉合鼻孔、長睫毛及防陷沙寬大肉墊腳掌)
     function drawCamelSprite(ctx, x, y, t) {
       const starve = getStarvationInfo();
+      const dead = state.isDead;
       const res = getClimateResourceInfo();
       const polarFrozen = res.zone === 'polar';
       const rainforestHumid = res.zone === 'rainforest';
       const coldChilled = state.temp > 0 && state.temp <= 8;
       const inDesert = res.zone === 'desert';
 
-      const shiver = (polarFrozen || coldChilled) ? Math.sin(t * 36) * 1.8 : 0;
-      const walkPhase = state.isMoving ? t * 8.5 : 0;
-      const stepA = state.isMoving ? Math.sin(walkPhase) * 7 : 0;
-      const stepB = state.isMoving ? -Math.sin(walkPhase) * 7 : 0;
-      const neckDip = (state.eatingTimer > 0 || state.drinkingTimer > 0) ? Math.abs(Math.sin(t * 10)) * 16 : 0;
+      const shiver = (!dead && (polarFrozen || coldChilled)) ? Math.sin(t * 36) * 1.8 : 0;
+      const walkPhase = (!dead && state.isMoving) ? t * 8.5 : 0;
+      const stepA = (!dead && state.isMoving) ? Math.sin(walkPhase) * 7 : 0;
+      const stepB = (!dead && state.isMoving) ? -Math.sin(walkPhase) * 7 : 0;
+      const neckDip = dead ? 16 : ((state.eatingTimer > 0 || state.drinkingTimer > 0) ? Math.abs(Math.sin(t * 10)) * 16 : 0);
       // 若缺乏寬大腳掌且在沙漠中，雙腳會略微陷入流沙中
       const sinkOffset = (inDesert && !state.camelDesertGear) ? 5 : 0;
 
@@ -1575,7 +1632,11 @@
       ctx.ellipse(-2, 31 - sinkOffset * 0.4, 50, 9, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      if (starve.isCollapsed) {
+      if (dead) {
+        ctx.translate(0, 17);
+        ctx.rotate(0.22);
+        ctx.filter = 'grayscale(65%) brightness(0.9)';
+      } else if (starve.isCollapsed) {
         ctx.translate(0, 14);
         ctx.rotate(0.11);
       }
@@ -1818,14 +1879,23 @@
         ctx.fill();
       }
 
-      ctx.fillStyle = '#0f172a';
-      ctx.beginPath();
-      ctx.arc(2.5, -4, 2.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(3.2, -4.7, 0.8, 0, Math.PI * 2);
-      ctx.fill();
+      if (dead) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0.2, -6.2); ctx.lineTo(4.8, -1.8);
+        ctx.moveTo(4.8, -6.2); ctx.lineTo(0.2, -1.8);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(2.5, -4, 2.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(3.2, -4.7, 0.8, 0, Math.PI * 2);
+        ctx.fill();
+      }
 
       if (state.camelDesertGear) {
         ctx.strokeStyle = '#0f172a';
@@ -1846,7 +1916,7 @@
         ctx.moveTo(-4, -10); ctx.lineTo(0, -16); ctx.lineTo(4, -10); ctx.closePath();
         ctx.fill();
         ctx.stroke();
-      } else if (rainforestHumid) {
+      } else if (rainforestHumid && !dead) {
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
         ctx.arc(-3, -11 + (t * 14) % 8, 2.2, 0, Math.PI * 2);
@@ -1856,13 +1926,15 @@
       ctx.restore();
       ctx.restore();
 
-      if (state.eatingTimer <= 0 && state.drinkingTimer <= 0 && state.customBubbleTimer <= 0) {
+      if (dead) {
+        drawEmoteBubble(ctx, x, y - 54, '💀 生命值歸零！駱駝因不適應環境或斷糧而死亡', '#fecaca');
+      } else if (state.eatingTimer <= 0 && state.drinkingTimer <= 0 && state.customBubbleTimer <= 0) {
         if (polarFrozen) {
-          drawEmoteBubble(ctx, x, y - 58, '🥶 極地嚴寒結冰！駱駝不能在極地生存', '#fecaca');
+          drawEmoteBubble(ctx, x, y - 58, `🥶 極地嚴寒結冰！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (rainforestHumid) {
-          drawEmoteBubble(ctx, x, y - 58, '🌧️ 熱帶雨林過於潮濕泥濘！駱駝不適合在此生存', '#fecaca');
+          drawEmoteBubble(ctx, x, y - 58, `🌧️ 雨林潮濕泥濘不適應！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (coldChilled) {
-          drawEmoteBubble(ctx, x, y - 58, '🥶 氣溫偏低！駱駝更適合乾燥沙漠環境', '#dbeafe');
+          drawEmoteBubble(ctx, x, y - 58, `🥶 氣溫過低受寒！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (starve.isCollapsed) {
           drawEmoteBubble(ctx, x, y - 54, '😵 長期沒有食物！駝峰脂肪耗盡體力透支', '#fecaca');
         } else if (starve.isHungry) {
@@ -1879,13 +1951,310 @@
       }
     }
 
+    // 4. Sheep (寫實綿羊：OFF 為夏季清爽短毛外觀，ON 為冬季蓬鬆雲朵狀濃密厚羊毛；具橫瞳羊眼、柔順垂耳、分趾偶蹄與低頭吃草／飲水動態)
+    function drawSheepSprite(ctx, x, y, t) {
+      const starve = getStarvationInfo();
+      const dead = state.isDead;
+      const res = getClimateResourceInfo();
+      const polarFrozen = res.zone === 'polar';
+      const desertScorch = res.zone === 'desert';
+      const rainforestHumid = res.zone === 'rainforest';
+      const coldWithoutWool = !polarFrozen && state.temp <= 12 && !state.sheepWool;
+      const hotWithWool = state.temp >= 26 && state.sheepWool;
+
+      const shiver = (!dead && (polarFrozen || coldWithoutWool)) ? Math.sin(t * 36) * 1.8 : 0;
+      const walkPhase = (!dead && state.isMoving) ? t * 9 : 0;
+      const stepA = (!dead && state.isMoving) ? Math.sin(walkPhase) * 6 : 0;
+      const stepB = (!dead && state.isMoving) ? -Math.sin(walkPhase) * 6 : 0;
+      const grazeDip = dead ? 10 : ((state.eatingTimer > 0 || state.drinkingTimer > 0) ? Math.abs(Math.sin(t * 11)) * 12 : 0);
+
+      ctx.save();
+      ctx.translate(x + shiver, y);
+      ctx.scale(state.facing, 1);
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+
+      // 地面陰影
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
+      ctx.beginPath();
+      ctx.ellipse(-2, 28, 40, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (dead) {
+        ctx.translate(0, 15);
+        ctx.rotate(0.24);
+        ctx.filter = 'grayscale(65%) brightness(0.92)';
+      } else if (starve.isCollapsed) {
+        ctx.translate(0, 12);
+        ctx.rotate(0.11);
+      }
+
+      const skinMain = polarFrozen ? '#cbd5e1' : '#e6d5c3';
+      const skinFar = polarFrozen ? '#94a3b8' : '#bfa891';
+      const woolMain = polarFrozen ? '#e2e8f0' : '#ffffff';
+      const woolShadow = polarFrozen ? '#cbd5e1' : '#e2e8f0';
+      const shornMain = polarFrozen ? '#e2e8f0' : '#f5efe6';
+      const shornShadow = polarFrozen ? '#cbd5e1' : '#dfd3c3';
+      const outlineCol = '#1e293b';
+
+      const drawSheepLeg = (lx, ly, footX, col) => {
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 7.4;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(footX, 24);
+        ctx.stroke();
+
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 4.2;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(footX, 23.5);
+        ctx.stroke();
+
+        // 深褐色分趾偶蹄
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(footX - 3.2, 23);
+        ctx.lineTo(footX + 4.2, 23);
+        ctx.lineTo(footX + 5.2, 27.5);
+        ctx.lineTo(footX - 3.2, 27.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      };
+
+      // 1. 遠側前後羊腿
+      drawSheepLeg(-18, 5, -19 + stepB, skinFar);
+      drawSheepLeg(13, 5, 14 + stepA, skinFar);
+
+      // 2. 下垂羊尾
+      ctx.fillStyle = state.sheepWool ? woolMain : shornMain;
+      ctx.strokeStyle = outlineCol;
+      ctx.lineWidth = 2.1;
+      ctx.beginPath();
+      ctx.ellipse(-33, -2, state.sheepWool ? 6.5 : 4.5, state.sheepWool ? 8.5 : 6.5, 0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 3. 羊身軀幹：ON 為蓬鬆雲朵狀濃密厚羊毛，OFF 為清爽貼身短毛
+      if (state.sheepWool) {
+        const puffs = [
+          [-23, -6, 13], [-12, -14, 14.5], [2, -15, 15], [15, -12, 13.5],
+          [21, -2, 12.5], [12, 6, 13], [-3, 7, 13.5], [-18, 5, 12.5], [-27, -1, 11]
+        ];
+        // 外框描邊底層
+        ctx.fillStyle = outlineCol;
+        puffs.forEach(([px, py, r]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, r + 2.3, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        // 蓬鬆白羊毛主層
+        ctx.fillStyle = woolMain;
+        puffs.forEach(([px, py, r]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        // 腹部立體柔和陰影與羊毛捲紋細節
+        ctx.fillStyle = woolShadow;
+        [[-18, 5, 9.5], [-3, 7, 10.5], [12, 6, 9.5]].forEach(([px, py, r]) => {
+          ctx.beginPath();
+          ctx.arc(px, py + 1.5, r, 0, Math.PI * 2);
+          ctx.fill();
+        });
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1.6;
+        [[-14, -7], [1, -8], [13, -4], [-5, 1]].forEach(([cx, cy]) => {
+          ctx.beginPath();
+          ctx.arc(cx, cy, 4.5, 0.2, Math.PI * 1.15);
+          ctx.stroke();
+        });
+      } else {
+        // OFF 卸下厚毛時：流線清爽的夏季短毛羊軀幹（飢餓時略顯消瘦）
+        const bellyY = starve.isHungry ? 4.5 : 8.5;
+        const traceShornBody = () => {
+          ctx.beginPath();
+          ctx.moveTo(-31, -3);
+          ctx.bezierCurveTo(-31, -17, -8, -18, 14, -15);
+          ctx.quadraticCurveTo(25, -14, 27, -4 + grazeDip * 0.35);
+          ctx.quadraticCurveTo(25, 6, 14, bellyY);
+          ctx.bezierCurveTo(2, bellyY + 2, -15, bellyY + 1, -26, 6);
+          ctx.quadraticCurveTo(-32, 3, -31, -3);
+          ctx.closePath();
+        };
+        traceShornBody();
+        ctx.fillStyle = shornMain;
+        ctx.fill();
+
+        ctx.save();
+        traceShornBody();
+        ctx.clip();
+        ctx.fillStyle = shornShadow;
+        ctx.beginPath();
+        ctx.ellipse(-2, bellyY, 28, 5.5, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        traceShornBody();
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 2.3;
+        ctx.stroke();
+      }
+
+      // 4. 近側前後羊腿（若開啟厚毛，大腿根部帶小團腿毛）
+      drawSheepLeg(-25, 5, -25 + stepA, skinMain);
+      drawSheepLeg(6, 5, 7 + stepB, skinMain);
+      if (state.sheepWool) {
+        ctx.fillStyle = woolMain;
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 1.9;
+        [[-25, 6], [6, 6]].forEach(([wx, wy]) => {
+          ctx.beginPath();
+          ctx.arc(wx, wy, 5.8, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
+      // 5. 寫實綿羊頭部（微拱鼻樑、兩側水平微垂羊耳、粉褐羊鼻、橫瞳羊眼與頭頂羊毛簇）
+      ctx.save();
+      ctx.translate(29, -11 + grazeDip);
+      if (state.eatingTimer > 0 || state.drinkingTimer > 0) {
+        ctx.rotate(0.28);
+      }
+
+      // 遠側羊耳
+      ctx.fillStyle = skinFar;
+      ctx.strokeStyle = outlineCol;
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      ctx.ellipse(2, -7.5, 5.5, 2.6, -0.35, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 羊臉與微拱吻部
+      ctx.fillStyle = skinMain;
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(-7, -6);
+      ctx.quadraticCurveTo(2, -10.5, 10, -6.5);
+      ctx.lineTo(18.5, -1);
+      ctx.quadraticCurveTo(20.5, 2.5, 16.5, 5.2);
+      ctx.quadraticCurveTo(8, 6.8, -4, 4.5);
+      ctx.quadraticCurveTo(-8, 1, -7, -6);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // 頭頂蓬鬆小毛冠（厚羊毛開啟時更飽滿）
+      if (state.sheepWool) {
+        ctx.fillStyle = woolMain;
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(-2.5, -8.5, 5.6, 0, Math.PI * 2);
+        ctx.arc(3.5, -8.8, 4.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 近側微垂羊耳（內耳柔和粉膚色）
+      ctx.fillStyle = skinMain;
+      ctx.strokeStyle = outlineCol;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(-5.5, -3.2, 7.2, 3.1, 2.65, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath();
+      ctx.ellipse(-6, -3, 4.2, 1.4, 2.65, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Y字型羊鼻與微笑嘴線
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(17.5, 0.5);
+      ctx.lineTo(15.2, 2.2);
+      ctx.moveTo(16.8, 3.5);
+      ctx.quadraticCurveTo(13, 4, 10.5, 2.8);
+      ctx.stroke();
+
+      // 過熱喘氣吐舌與汗珠（炎熱 ≥26°C 卻穿著厚羊毛，或在沙漠／雨林悶熱時）
+      if (!dead && (hotWithWool || desertScorch || rainforestHumid)) {
+        ctx.fillStyle = '#fb7185';
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.ellipse(14.5, 5.8, 2.2, 3.6, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.arc(0, -12 + (t * 13) % 6, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 寫實羊眼（死亡時顯示 ✕ 眼）
+      if (dead) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(3.2, -5.8); ctx.lineTo(7.8, -1.2);
+        ctx.moveTo(7.8, -5.8); ctx.lineTo(3.2, -1.2);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#fef08a';
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.ellipse(5.5, -3.5, 2.9, 2.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.roundRect(3.8, -4.3, 3.4, 1.5, 0.7);
+        ctx.fill();
+      }
+
+      ctx.restore();
+      ctx.restore();
+
+      if (dead) {
+        drawEmoteBubble(ctx, x, y - 50, '💀 生命值歸零！羊因不適應環境或斷糧而死亡', '#fecaca');
+      } else if (state.eatingTimer <= 0 && state.drinkingTimer <= 0 && state.customBubbleTimer <= 0) {
+        if (polarFrozen) {
+          drawEmoteBubble(ctx, x, y - 54, `🥶 極地冰封不適應！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+        } else if (desertScorch) {
+          drawEmoteBubble(ctx, x, y - 54, `🥵 沙漠酷熱乾旱！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+        } else if (rainforestHumid) {
+          drawEmoteBubble(ctx, x, y - 54, `🌧️ 雨林悶熱潮濕患病！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+        } else if (starve.isCollapsed) {
+          drawEmoteBubble(ctx, x, y - 50, '😵 草原沒有青草食物！羊體力耗盡', '#fecaca');
+        } else if (starve.isHungry) {
+          drawEmoteBubble(ctx, x, y - 54, '🥀 缺乏青草與灌木嫩葉！身體消瘦飢餓', '#fef08a');
+        } else if (coldWithoutWool) {
+          drawEmoteBubble(ctx, x, y - 54, '🥶 草原寒冬氣溫低！請開啟「濃密厚實的羊毛」保暖', '#dbeafe');
+        } else if (hotWithWool) {
+          drawEmoteBubble(ctx, x, y - 54, '🥵 天氣炎熱仍披著厚羊毛，難以散熱！請卸下厚毛', '#fde68a');
+        }
+      }
+    }
+
     // 2. Snake (寫實蛇：流線修長蛇身與鱗紋，寒冬 1~12°C 躲進地下洞穴盤蜷冬眠；在 ≤ 0°C 極地冰原會凍僵無法生存)
     function drawSnakeSprite(ctx, x, y, t, hibernating) {
       const starve = getStarvationInfo();
+      const dead = state.isDead;
       const arcticFrozen = state.temp <= 0;
       const coldWinter = state.temp > 0 && state.temp <= 12;
-      const desertScorch = resolveCurrentBiome() === 'desert' && state.temp >= 34 && state.water <= 25;
-      const chewDip = (state.eatingTimer > 0 || state.drinkingTimer > 0) ? Math.abs(Math.sin(t * 16)) * 5 : 0;
+      const desertScorch = resolveCurrentBiome() === 'desert' && (state.temp >= 32 || state.water <= 25);
+      const chewDip = (!dead && (state.eatingTimer > 0 || state.drinkingTimer > 0)) ? Math.abs(Math.sin(t * 16)) * 5 : 0;
 
       // 極地永凍冰原（≤ 0°C）沒有溫暖土洞；草原／雨林則有地下土石洞穴供蛇寒冬冬眠
       const caveX = 155, caveY = 195;
@@ -1988,7 +2357,7 @@
         return;
       }
 
-      const coldShiver = (coldWinter && !hibernating) ? Math.sin(t * 32) * 1.6 : 0;
+      const coldShiver = (!dead && coldWinter && !hibernating) ? Math.sin(t * 32) * 1.6 : 0;
       ctx.save();
       ctx.translate(x + coldShiver, y);
       ctx.scale(state.facing, 1);
@@ -2001,14 +2370,19 @@
       ctx.ellipse(-6, 22, 48, 8.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
+      if (dead) {
+        ctx.translate(0, 4);
+        ctx.filter = 'grayscale(65%) brightness(0.9)';
+      }
+
       const bodyColor = arcticFrozen ? '#38bdf8' : (starve.isHungry ? '#4d7c0f' : '#16a34a');
       const bodyDark = arcticFrozen ? '#0284c7' : (starve.isHungry ? '#3f6212' : '#14532d');
       const dorsalColor = arcticFrozen ? '#e0f2fe' : (starve.isHungry ? '#a3e635' : '#4ade80');
       const bellyColor = arcticFrozen ? '#f0f9ff' : '#fef08a';
       const outlineCol = '#1e293b';
 
-      const slitherSpeed = starve.isCollapsed ? 1.5 : (starve.isHungry ? 4.5 : (state.isMoving ? 10 : 5.5));
-      const waveAmp = starve.isCollapsed ? 2.5 : (starve.isHungry ? 5 : 7.5);
+      const slitherSpeed = dead ? 0 : (starve.isCollapsed ? 1.5 : (starve.isHungry ? 4.5 : (state.isMoving ? 10 : 5.5)));
+      const waveAmp = dead ? 1.5 : (starve.isCollapsed ? 2.5 : (starve.isHungry ? 5 : 7.5));
       const thin = starve.isHungry ? 0.78 : 1.0;
 
       const pts = [];
@@ -2016,7 +2390,7 @@
       for (let i = 0; i <= totalPts; i++) {
         const u = i / totalPts;
         const px = -66 + u * 72;
-        const arch = u > 0.68 && !starve.isCollapsed && !arcticFrozen
+        const arch = u > 0.68 && !starve.isCollapsed && !arcticFrozen && !dead
           ? -Math.pow((u - 0.68) / 0.32, 1.55) * 16
           : 0;
         const wave = Math.sin(t * slitherSpeed - u * 4.8) * waveAmp * (0.25 + 0.75 * Math.pow(1 - u, 0.75));
@@ -2100,7 +2474,7 @@
       const headX = neck.x + 7;
       const headY = neck.y - 1.5 + chewDip;
 
-      if (!arcticFrozen && !starve.isHungry && !desertScorch && (Math.sin(t * 9.5) > -0.15 || state.eatingTimer > 0)) {
+      if (!dead && !arcticFrozen && !starve.isHungry && !desertScorch && (Math.sin(t * 9.5) > -0.15 || state.eatingTimer > 0)) {
         const flick = 18 + Math.sin(t * 26) * 4;
         ctx.strokeStyle = '#dc2626';
         ctx.lineWidth = 1.6;
@@ -2152,6 +2526,13 @@
         ctx.moveTo(headX + 2, headY - 4); ctx.lineTo(headX + 6.5, headY);
         ctx.moveTo(headX + 6.5, headY - 4); ctx.lineTo(headX + 2, headY);
         ctx.stroke();
+      } else if (dead) {
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(headX + 1.5, headY - 4.2); ctx.lineTo(headX + 6, headY + 0.2);
+        ctx.moveTo(headX + 6, headY - 4.2); ctx.lineTo(headX + 1.5, headY + 0.2);
+        ctx.stroke();
       } else {
         ctx.fillStyle = '#fef08a';
         ctx.strokeStyle = '#0f172a';
@@ -2167,13 +2548,15 @@
       }
       ctx.restore();
 
-      if (state.eatingTimer <= 0) {
+      if (dead) {
+        drawEmoteBubble(ctx, x, y - 36, '💀 生命值歸零！蛇因不適應環境或斷糧而死亡', '#fecaca');
+      } else if (state.eatingTimer <= 0) {
         if (arcticFrozen) {
-          drawEmoteBubble(ctx, x, y - 36, '🥶 極地冰封凍僵！蛇不能在極地生存', '#fecaca');
+          drawEmoteBubble(ctx, x, y - 36, `🥶 極地冰封凍僵！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (coldWinter && !hibernating) {
           drawEmoteBubble(ctx, x, y - 38, '🥶 寒冬氣溫低且缺糧！蛇需要冬眠以減少能量消耗', '#dbeafe');
         } else if (desertScorch) {
-          drawEmoteBubble(ctx, x, y - 36, '🥵 沙漠暴曬過熱且無獵物！難以生存', '#fecaca');
+          drawEmoteBubble(ctx, x, y - 36, `🥵 沙漠暴曬過熱！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (starve.isCollapsed) {
           drawEmoteBubble(ctx, x, y - 34, '😵 溫暖缺糧無法冬眠！體力耗盡', '#fecaca');
         } else if (starve.isHungry) {
@@ -2184,8 +2567,8 @@
 
     // 繪製食物位置引導標記、水源飲水引導標記與動物進食／飲水動態效果
     function renderStage1FoodMarkersAndEating(ctx, t) {
-      // 尚未選擇動物時，不顯示食物與水源引導標記或進食／飲水動畫
-      if (!state.subMode) return;
+      // 尚未選擇動物或動物已死亡時，不顯示食物與水源引導標記或進食／飲水動畫
+      if (!state.subMode || state.isDead) return;
       const spots = getActiveStage1FoodSpots();
       const res = getClimateResourceInfo();
       const canDrinkPond = res.canAdjustWater && res.effectiveWater > 5
@@ -2327,7 +2710,9 @@
             ? '😋 厚實嘴唇不怕尖刺！進食仙人掌補充能量與水分'
             : (sp.type === 'mouse'
               ? '😋 成功捕食鼠類！體力回復'
-              : (sp.type === 'frog' ? '😋 成功捕食青蛙！體力回復' : '😋 進食灌木嫩葉！營養補充')));
+              : (sp.type === 'frog'
+                ? '😋 成功捕食青蛙！體力回復'
+                : (state.subMode === 'sheep' ? '😋 羊啃食青草嫩葉！補充營養與體力' : '😋 進食灌木嫩葉！營養補充'))));
         drawEmoteBubble(ctx, state.playerX, state.playerY - 62, msg, '#bbf7d0');
       }
 
@@ -2349,7 +2734,7 @@
 
         const drinkMsg = state.subMode === 'camel'
           ? '💧 駱駝一次喝下大量池水，快速儲水！'
-          : '💧 透過池水飲水！補充身體水分';
+          : (state.subMode === 'sheep' ? '💧 羊在池邊飲水，補充身體水分！' : '💧 透過池水飲水！補充身體水分');
         drawEmoteBubble(ctx, state.playerX, state.playerY - 62, drinkMsg, '#bae6fd');
       }
     }
@@ -2599,12 +2984,40 @@
         drawSnakeSprite(ctx, state.playerX, state.playerY, t, sleeping);
       } else if (state.subMode === 'camel') {
         drawCamelSprite(ctx, state.playerX, state.playerY, t);
+      } else if (state.subMode === 'sheep') {
+        drawSheepSprite(ctx, state.playerX, state.playerY, t);
       } else {
         drawEmoteBubble(ctx, 320, 236, '請先選擇一種動物開始觀察', '#f8fafc');
       }
 
       // 4. Food Markers & Eating Animation
       renderStage1FoodMarkersAndEating(ctx, t);
+
+      // 不合適環境下的即時扣血視覺警示與飄字
+      if (state.subMode && !state.isDead && !getHabitatSuitability().suitable) {
+        const pulseAlpha = 0.24 + Math.abs(Math.sin(t * 5.5)) * 0.34;
+        ctx.save();
+        ctx.strokeStyle = `rgba(239, 68, 68, ${pulseAlpha})`;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 632, 392);
+
+        const floatOffset = (t * 28) % 24;
+        ctx.font = '900 13px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#dc2626';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        const dmgText = '💔 -生命值';
+        ctx.strokeText(dmgText, state.playerX + 42, state.playerY - 18 - floatOffset);
+        ctx.fillText(dmgText, state.playerX + 42, state.playerY - 18 - floatOffset);
+        ctx.restore();
+      } else if (state.subMode && state.isDead) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(127, 29, 29, 0.75)';
+        ctx.lineWidth = 8;
+        ctx.strokeRect(4, 4, 632, 392);
+        ctx.restore();
+      }
 
       if (state.customBubbleTimer > 0 && state.customBubbleText) {
         drawEmoteBubble(ctx, state.playerX, state.playerY - 62, state.customBubbleText, '#fecaca');
@@ -5550,23 +5963,28 @@
       if (!state.subMode) {
         return { name: '尚未選擇', barLabel: '狀態', pct: 50, tag: '待選擇' };
       }
+      const nameMap = { polarBear: '北極熊', snake: '蛇', camel: '駱駝', sheep: '羊' };
+      const animalName = nameMap[state.subMode] || '動物';
+      const hpPct = Math.max(0, Math.round(state.lifeHp));
+
+      if (state.isDead || hpPct <= 0) {
+        return { name: animalName, barLabel: '生命', pct: 0, tag: '死亡' };
+      }
+
+      const suit = getHabitatSuitability();
+      if (!suit.suitable) {
+        return { name: animalName, barLabel: '生命', pct: hpPct, tag: '扣血中' };
+      }
+
       const res = getClimateResourceInfo();
       const starve = getStarvationInfo();
       const energyPct = Math.round(state.energyReserve);
 
+      if (hpPct < 85) {
+        return { name: animalName, barLabel: '生命', pct: hpPct, tag: hpPct <= 35 ? '危殆' : '受損' };
+      }
+
       if (state.subMode === 'polarBear') {
-        // 北極熊離開極地（> 0°C）時：濃密毛與厚脂肪阻礙散熱導致過熱，且失去海冰獵場無法生存
-        if (res.zone !== 'polar') {
-          const insTrap = (state.bearFur ? 18 : 0) + (state.bearFat ? 18 : 0);
-          const thermalComfort = Math.max(10, Math.round(62 - state.temp * 1.8 - insTrap * 0.5));
-          const displayPct = Math.min(thermalComfort, energyPct);
-          return {
-            name: '北極熊',
-            barLabel: '適應',
-            pct: displayPct,
-            tag: state.temp >= 15 ? '過熱' : '無海冰'
-          };
-        }
         if (starve.isHungry) {
           return { name: '北極熊', barLabel: '飽足', pct: energyPct, tag: starve.isCollapsed ? '危殆' : '飢餓' };
         }
@@ -5575,12 +5993,6 @@
         const hp = Math.max(18, Math.round(100 - cold * (100 - ins * 0.9)));
         return { name: '北極熊', barLabel: '體溫', pct: hp, tag: hp > 70 ? '保暖' : '失溫' };
       } else if (state.subMode === 'snake') {
-        if (res.zone === 'polar') {
-          return { name: '蛇', barLabel: '體溫', pct: 12, tag: '凍僵' };
-        }
-        if (res.zone === 'desert' && state.temp >= 34 && state.water <= 25) {
-          return { name: '蛇', barLabel: '適應', pct: Math.min(20, energyPct), tag: '暴曬' };
-        }
         const hib = isCreatureSleeping();
         if (state.temp > 0 && state.temp <= 12 && !hib) {
           return { name: '蛇', barLabel: '體力', pct: energyPct, tag: '需冬眠' };
@@ -5589,16 +6001,18 @@
           return { name: '蛇', barLabel: '飽足', pct: energyPct, tag: starve.isCollapsed ? '危殆' : '挨餓' };
         }
         return { name: '蛇', barLabel: '體力', pct: hib ? 95 : energyPct, tag: hib ? '冬眠' : '活動' };
+      } else if (state.subMode === 'sheep') {
+        if (starve.isHungry) {
+          return { name: '羊', barLabel: '飽足', pct: energyPct, tag: starve.isCollapsed ? '危殆' : '飢餓' };
+        }
+        if (state.temp <= 12) {
+          return { name: '羊', barLabel: '體溫', pct: state.sheepWool ? 94 : 34, tag: state.sheepWool ? '保暖' : '受寒' };
+        }
+        if (state.temp >= 26) {
+          return { name: '羊', barLabel: '散熱', pct: state.sheepWool ? 38 : 94, tag: state.sheepWool ? '悶熱' : '涼爽' };
+        }
+        return { name: '羊', barLabel: '狀態', pct: 92, tag: '舒適' };
       } else {
-        if (res.zone === 'polar') {
-          return { name: '駱駝', barLabel: '生存', pct: 10, tag: '失溫' };
-        }
-        if (res.zone === 'rainforest') {
-          return { name: '駱駝', barLabel: '適應', pct: Math.min(28, energyPct), tag: '潮濕' };
-        }
-        if (state.temp <= 8) {
-          return { name: '駱駝', barLabel: '活力', pct: Math.min(36, energyPct), tag: '受寒' };
-        }
         if (starve.isHungry) {
           return { name: '駱駝', barLabel: '飽足', pct: energyPct, tag: starve.isCollapsed ? '危殆' : '耗脂' };
         }
@@ -5683,33 +6097,78 @@
 
       if (state.stage === 1) {
         const res = getClimateResourceInfo();
+        const suit = getHabitatSuitability();
         const starve = getStarvationInfo();
         const energyPct = Math.round(state.energyReserve);
+        const hpPct = Math.max(0, Math.round(state.lifeHp));
+        const hpBarColor = hpPct > 60 ? 'bg-emerald-500' : (hpPct > 25 ? 'bg-amber-500' : 'bg-rose-600');
+
+        // 永遠在第一行顯示動物生命值 (HP)，清楚反映不適應環境時的持續扣血與死亡
+        barsHtml += renderPokeStatBar('❤️ 動物生命值 (HP)', hpPct, hpBarColor);
+
+        if (state.isDead) {
+          const animalInfoMap = {
+            polarBear: { icon: '🐻‍❄️', name: '北極熊', rightHome: '❄️ 極地' },
+            snake: { icon: '🐍', name: '蛇', rightHome: '🌾 草原／🌴 熱帶雨林' },
+            camel: { icon: '🐫', name: '駱駝', rightHome: '🏜️ 沙漠' },
+            sheep: { icon: '🐑', name: '羊', rightHome: '🌾 草原' }
+          };
+          const aInfo = animalInfoMap[state.subMode] || { icon: '💀', name: '動物', rightHome: '適合的自然環境' };
+          setBadgeStyle(statusBadge, `💀 生命值歸零（${aInfo.name}已死亡）`, 'rose');
+          barsHtml += renderPokeStatBar('飽足與生存能量', 0, 'bg-rose-600');
+          barsHtml += `
+            <div class="mt-2 p-3 rounded-xl bg-rose-100 border-2 border-rose-800 text-xs sm:text-sm text-rose-950 space-y-2">
+              <div class="font-black text-rose-900 flex items-center gap-1.5">
+                <span>💀</span>
+                <span>${aInfo.name}無法在此條件下生存，生命值已歸零死亡！</span>
+              </div>
+              <p class="text-xs sm:text-[13px] font-semibold leading-relaxed">
+                動物出現在不適合的自然環境（或長期完全斷糧／嚴重失溫）時，身體機能會持續受損扣減生命值，最終導致死亡。建議移回「<strong>${aInfo.rightHome}</strong>」重新觀察！
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <button onclick="reviveStage1Animal(true)" class="poke-btn py-2 px-3 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs sm:text-sm">
+                  🏡 移回適合環境並復活
+                </button>
+                <button onclick="reviveStage1Animal(false)" class="poke-btn py-2 px-3 rounded-xl bg-amber-300 hover:bg-amber-200 text-slate-950 font-black text-xs sm:text-sm">
+                  🔄 原地復活重試
+                </button>
+              </div>
+            </div>
+          `;
+          setPokedexDialog(
+            '💀',
+            `⚠️ 生態觀察結果：${aInfo.name}生命值耗盡而死亡！`,
+            '狀態：生命值 0 / 100',
+            `不同的自然環境孕育出不同種類的動物！當<strong>${aInfo.name}</strong>長時間處於<span class="kw-highlight">不合適的環境</span>或缺乏生存必需條件時，會持續扣減生命值直至<strong>死亡</strong>。請點擊「<strong>移回適合環境並復活</strong>」或上方「🔄 重設」繼續探索！`
+          );
+          barsEl.innerHTML = barsHtml;
+          return;
+        }
 
         if (state.subMode === 'polarBear') {
           if (res.zone !== 'polar') {
-            // 北極熊在非極地（熱帶雨林／沙漠／草原）無法生存！
+            // 北極熊在非極地（熱帶雨林／沙漠／草原）無法生存，持續扣減生命值！
             const insTrap = (state.bearFur ? 18 : 0) + (state.bearFat ? 18 : 0);
             const comfort = Math.max(10, Math.round(62 - state.temp * 1.8 - insTrap * 0.5));
             setBadgeStyle(
               statusBadge,
-              state.temp >= 15 ? '🥵 嚴重過熱！無法在此環境生存' : '⚠️ 無海冰獵場！只能在極地生存',
+              `💔 不適應環境！生命值持續扣減 (${hpPct}%)`,
               'rose'
             );
             barsHtml += renderPokeStatBar('環境適應與散熱狀態', comfort, 'bg-rose-500');
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, energyPct > 50 ? 'bg-amber-500' : 'bg-rose-500');
             barsHtml += renderNoFoodConsequenceCard(
-              '為什麼北極熊只能在「極地」生活／生存？',
+              '為什麼北極熊離開「極地」會持續扣血甚至死亡？',
               [
-                '<strong>濃密毛皮與厚脂肪阻礙散熱</strong>：北極熊的身體特徵專為極地嚴寒保暖演化；在熱帶雨林、沙漠或草原中，熱量無法散失會導致<strong>嚴重過熱中暑</strong>。',
-                '<strong>依賴極地海冰捕獵</strong>：北極熊必須在極地冰原捕食魚類與海豹，離開極地後失去獵場，最終會因<strong>過熱與飢餓而無法生存</strong>！'
+                '<strong>濃密毛皮與厚脂肪阻礙散熱</strong>：在熱帶雨林、沙漠或草原中，熱量無法散失導致<strong>嚴重過熱中暑，生命值持續下降</strong>。',
+                '<strong>失去極地海冰獵場</strong>：離開極地後無法捕食海冰下的魚群，若不移回極地，生命值歸零時便會<strong>死亡</strong>！'
               ]
             );
             setPokedexDialog(
               '🐻‍❄️',
-              '🚫 棲息地不適應：北極熊離開了極地！',
-              '警告：過熱＋失去海冰獵場',
-              `不同的環境孕育出不同種類的動物！北極熊長有<span class="kw-highlight">濃密的毛</span>和<span class="kw-highlight">厚厚的脂肪</span>，<strong>只適合在寒冷的「極地」生活</strong>；在溫暖或炎熱環境不但會<strong>過熱中暑</strong>，更因沒有海冰捕魚而<strong>無法生存</strong>！`
+              '🚫 棲息地不適應：北極熊生命值持續下降中！',
+              `警告：生命值 ${hpPct}/100`,
+              `北極熊長有<span class="kw-highlight">濃密的毛</span>和<span class="kw-highlight">厚厚的脂肪</span>，<strong>只適合在寒冷的「極地」生活</strong>；在不合適的環境中會因<strong>嚴重過熱與缺乏海冰獵物</strong>而持續扣減生命值，甚至<strong>死亡</strong>！`
             );
           } else {
             const fatDepleted = starve.isHungry && energyPct < 55;
@@ -5757,31 +6216,31 @@
           }
         } else if (state.subMode === 'snake') {
           if (res.zone === 'polar') {
-            setBadgeStyle(statusBadge, '🥶 極地冰封凍僵！無法在此環境生存', 'rose');
+            setBadgeStyle(statusBadge, `💔 極地冰封凍僵！生命值持續扣減 (${hpPct}%)`, 'rose');
             barsHtml += renderPokeStatBar('變溫動物體溫狀態', 12, 'bg-rose-500');
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, 'bg-rose-500');
             barsHtml += renderNoFoodConsequenceCard(
-              '為什麼蛇不能在「極地（≤ 0°C）」生存？',
+              '為什麼蛇在「極地（≤ 0°C）」會持續扣血甚至死亡？',
               [
-                '<strong>極地永凍冰原過於嚴寒</strong>：蛇沒有濃密毛皮和厚脂肪，在 ≤ 0°C 終年結冰的極地會直接<strong>身體結冰凍僵死亡</strong>。',
-                '<strong>草原寒冬則靠「冬眠」度過</strong>：在四季分明的<strong>草原</strong>或溫帶地區，冬天（1°C～12°C）蛇會躲進地下洞穴<strong>冬眠</strong>以減少能量消耗！'
+                '<strong>極地永凍冰原過於嚴寒</strong>：蛇沒有濃密毛皮和厚脂肪，在 ≤ 0°C 終年結冰的極地會<strong>持續失溫扣減生命值，最終凍死</strong>。',
+                '<strong>草原寒冬則靠「冬眠」度過</strong>：在四季分明的<strong>草原</strong>，冬天（1°C～12°C）蛇會躲進地下洞穴<strong>冬眠</strong>以減少能量消耗！'
               ]
             );
             setPokedexDialog(
               '🐍',
-              '🚫 棲息地不適應：蛇無法在極地生存！',
-              '警告：極寒凍僵危殆',
-              `不同的環境孕育出不同種類的動物！蛇在終年冰封的<strong>極地（≤ 0°C）</strong>會凍僵無法生存；請先選擇「🌾 草原」並將<span class="kw-highlight">環境氣溫</span>調低至寒冷（1°C～12°C）觀察<span class="kw-highlight">蛇冬眠</span>，或至「🌴 熱帶雨林」與溫暖「🌾 草原」觀察覓食！`
+              '🚫 棲息地不適應：蛇正在極地中持續扣血！',
+              `警告：生命值 ${hpPct}/100`,
+              `蛇是變溫動物，在終年冰封的<strong>極地（≤ 0°C）</strong>會凍僵並持續扣減生命值直至<strong>死亡</strong>！請盡快切換至「🌾 草原」或「🌴 熱帶雨林」拯救牠！`
             );
           } else {
             const coldWinter = state.temp > 0 && state.temp <= 12;
             const hib = isCreatureSleeping();
-            const desertScorch = res.zone === 'desert' && state.temp >= 34 && state.water <= 25;
+            const desertScorch = !suit.suitable;
             if (hib) unlockTask('t2_snake');
             const energyUse = hib ? 12 : (coldWinter ? 84 : (desertScorch ? 95 : 72));
 
             if (desertScorch) {
-              setBadgeStyle(statusBadge, '🥵 沙漠暴曬過熱且缺糧（生存危殆）', 'rose');
+              setBadgeStyle(statusBadge, `💔 沙漠暴曬不適應！生命值持續扣減 (${hpPct}%)`, 'rose');
             } else if (coldWinter && !hib) {
               setBadgeStyle(statusBadge, '🥶 寒冬缺糧未冬眠（能量快速消耗）', 'rose');
             } else if (!hib && starve.isCollapsed) {
@@ -5839,48 +6298,50 @@
           }
         } else if (state.subMode === 'camel') {
           if (res.zone === 'polar') {
-            setBadgeStyle(statusBadge, '🥶 極地嚴寒失溫！無法在此環境生存', 'rose');
+            setBadgeStyle(statusBadge, `💔 極地嚴寒失溫！生命值持續扣減 (${hpPct}%)`, 'rose');
             barsHtml += renderPokeStatBar('極寒環境適應度', 10, 'bg-rose-500');
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, 'bg-rose-500');
             barsHtml += renderNoFoodConsequenceCard(
-              '為什麼駱駝不能在「極地（≤ 0°C）」生存？',
+              '為什麼駱駝在「極地（≤ 0°C）」會持續扣血甚至死亡？',
               [
-                '<strong>極地冰原終年冰封</strong>：駱駝的脂肪集中在背部的駝峰（而非像北極熊那樣全身厚皮下脂肪層），在極地永凍冰原會<strong>失溫凍傷</strong>。',
-                '<strong>沒有耐旱植物可吃</strong>：極地冰封沒有仙人掌與灌木，駱駝無法在極地生存！'
+                '<strong>極地冰原終年冰封</strong>：駱駝的脂肪集中在背部的駝峰（而非全身厚皮下脂肪層），在極地永凍冰原會<strong>嚴重失溫並持續扣減生命值</strong>。',
+                '<strong>沒有耐旱植物可吃</strong>：極地冰封無仙人掌與灌木，若不離開極地最終會<strong>死亡</strong>！'
               ]
             );
             setPokedexDialog(
               '🐫',
-              '🚫 棲息地不適應：駱駝無法在極地生存！',
-              '警告：極寒失溫危殆',
-              `不同的環境孕育出不同種類的動物！駱駝被稱為「沙漠之舟」，無法在終年冰封的<strong>極地（≤ 0°C）</strong>生存。請切換至「🏜️ 沙漠」觀察駱駝的耐旱與防風沙構造！`
+              '🚫 棲息地不適應：駱駝正在極地中持續扣血！',
+              `警告：生命值 ${hpPct}/100`,
+              `駱駝專為乾旱沙漠演化，在終年冰封的<strong>極地（≤ 0°C）</strong>會嚴重失溫並持續扣減生命值直至<strong>死亡</strong>！請盡快切換至「🏜️ 沙漠」！`
             );
           } else if (res.zone === 'rainforest') {
-            setBadgeStyle(statusBadge, '🌧️ 雨林潮濕泥濘！不適合駱駝生存', 'rose');
+            setBadgeStyle(statusBadge, `💔 雨林潮濕泥濘！生命值持續扣減 (${hpPct}%)`, 'rose');
             barsHtml += renderPokeStatBar('潮濕雨林適應度', 25, 'bg-rose-500');
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, energyPct > 50 ? 'bg-amber-500' : 'bg-rose-500');
             barsHtml += renderNoFoodConsequenceCard(
-              '為什麼駱駝不適合在「熱帶雨林」生存？',
+              '為什麼駱駝在「熱帶雨林」會持續扣血甚至死亡？',
               [
-                '<strong>寬大肉墊腳掌易在泥濘滑倒</strong>：駱駝寬扁的腳掌專為鬆軟乾燥的沙漠沙地演化，在多雨泥濘的熱帶雨林容易滑倒受傷及腐蹄。',
-                '<strong>高濕度易引發疾病</strong>：熱帶雨林終年悶熱潮濕、蚊蟲繁多，不適合習慣乾燥氣候的駱駝生存。'
+                '<strong>寬大肉墊腳掌易在泥濘滑倒受傷</strong>：駱駝寬扁腳掌適合乾燥沙地，在多雨泥濘的熱帶雨林容易滑倒及嚴重腐蹄。',
+                '<strong>高濕度引發疾病</strong>：終年悶熱潮濕令駱駝持續感染患病、扣減生命值，久留最終會<strong>死亡</strong>。'
               ]
             );
             setPokedexDialog(
               '🐫',
-              '🚫 棲息地不適應：熱帶雨林過於潮濕泥濘！',
-              '警告：高濕泥濘不適應',
-              `駱駝的身體特徵專為乾燥開闊的<span class="kw-highlight">沙漠</span>演化；在終年多雨潮濕的<strong>熱帶雨林</strong>中，寬大肉墊腳掌容易在爛泥中滑倒並患病。請切換至「🏜️ 沙漠」觀察牠的適應優勢！`
+              '🚫 棲息地不適應：駱駝在潮濕雨林持續扣血！',
+              `警告：生命值 ${hpPct}/100`,
+              `駱駝不適應終年多雨泥濘的<strong>熱帶雨林</strong>，容易滑倒患病並持續扣減生命值直至<strong>死亡</strong>。請切換至「🏜️ 沙漠」觀察牠的適應優勢！`
             );
           } else {
             const inDesert = res.zone === 'desert';
             const fullDesertEquipped = state.camelHump && state.camelDesertGear;
-            if (inDesert && fullDesertEquipped && !starve.isHungry) unlockTask('t3_camel');
+            if (inDesert && fullDesertEquipped && !starve.isHungry && suit.suitable) unlockTask('t3_camel');
 
             const waterRetention = Math.round(state.hydration);
             const sandAdapt = (state.camelHump ? 48 : 16) + (state.camelDesertGear ? 48 : 16);
 
-            if (starve.isCollapsed) {
+            if (!suit.suitable) {
+              setBadgeStyle(statusBadge, `💔 氣溫過低受寒！生命值持續扣減 (${hpPct}%)`, 'rose');
+            } else if (starve.isCollapsed) {
               setBadgeStyle(statusBadge, '😵 駝峰脂肪耗盡（生存危殆）', 'rose');
             } else if (starve.isHungry) {
               setBadgeStyle(statusBadge, state.camelHump ? '🐫 缺糧分解駝峰脂肪中' : '🥀 缺乏食物且無駝峰儲脂', 'amber');
@@ -5914,6 +6375,125 @@
                 '生態觀察筆記：駱駝（乾旱沙漠適應）',
                 '特徵：駝峰儲脂＋防沙寬掌',
                 `在乾旱的<span class="kw-highlight">沙漠</span>生活的駱駝，背上的<span class="kw-highlight">駝峰儲藏脂肪</span>以備缺糧時提供能量；<span class="kw-highlight">長睫毛和可閉合的鼻孔</span>能阻擋風沙，<span class="kw-highlight">寬大的腳掌</span>防止陷入沙中，且極少排汗以<span class="kw-highlight">減少水分流失</span>！`
+              );
+            }
+          }
+        } else if (state.subMode === 'sheep') {
+          if (res.zone === 'polar') {
+            setBadgeStyle(statusBadge, `💔 極地冰封無草！生命值持續扣減 (${hpPct}%)`, 'rose');
+            barsHtml += renderPokeStatBar('極寒冰原適應度', 12, 'bg-rose-500');
+            barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, 'bg-rose-500');
+            barsHtml += renderNoFoodConsequenceCard(
+              '為什麼羊在「極地（≤ 0°C）」會持續扣血甚至死亡？',
+              [
+                '<strong>終年結冰完全無草</strong>：極地冰原覆蓋厚冰、沒有青草可供啃食，且極度嚴寒令羊<strong>持續扣減生命值直至死亡</strong>。',
+                '<strong>適合四季分明的草原</strong>：請切換至「🌾 草原」拯救羊並觀察四季換毛！'
+              ]
+            );
+            setPokedexDialog(
+              '🐑',
+              '🚫 棲息地不適應：羊正在極地中持續扣血！',
+              `警告：生命值 ${hpPct}/100`,
+              `羊在終年冰封、沒有青草的<strong>極地（≤ 0°C）</strong>會持續扣減生命值直至<strong>死亡</strong>！請切換至「🌾 草原」觀察羊如何隨季節氣溫換毛！`
+            );
+          } else if (res.zone === 'desert') {
+            setBadgeStyle(statusBadge, `💔 沙漠酷熱脫水！生命值持續扣減 (${hpPct}%)`, 'rose');
+            barsHtml += renderPokeStatBar('乾旱沙漠適應度', 20, 'bg-rose-500');
+            barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, 'bg-rose-500');
+            barsHtml += renderNoFoodConsequenceCard(
+              '為什麼羊在「沙漠」會持續扣血甚至死亡？',
+              [
+                '<strong>缺乏青草且無法吃帶刺仙人掌</strong>：乾旱沙漠沒有鮮嫩青草，羊柔軟的嘴唇無法啃食仙人掌。',
+                '<strong>高溫暴曬中暑脫水</strong>：在酷熱沙漠中羊會迅速脫水並<strong>持續扣減生命值，最終死亡</strong>。'
+              ]
+            );
+            setPokedexDialog(
+              '🐑',
+              '🚫 棲息地不適應：羊在酷熱沙漠持續扣血！',
+              `警告：生命值 ${hpPct}/100`,
+              `沙漠炎熱乾旱且缺乏青草，羊會因過熱脫水而持續扣減生命值直至<strong>死亡</strong>。請盡快切換至「🌾 草原」！`
+            );
+          } else if (res.zone === 'rainforest') {
+            setBadgeStyle(statusBadge, `💔 雨林悶濕患病！生命值持續扣減 (${hpPct}%)`, 'rose');
+            barsHtml += renderPokeStatBar('潮濕雨林適應度', 28, 'bg-rose-500');
+            barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, energyPct > 50 ? 'bg-amber-500' : 'bg-rose-500');
+            barsHtml += renderNoFoodConsequenceCard(
+              '為什麼羊在「熱帶雨林」會持續扣血甚至死亡？',
+              [
+                '<strong>高溫多雨令羊毛積水悶熱</strong>：羊毛吸水後難以乾燥，導致嚴重散熱困難與皮膚感染。',
+                '<strong>泥濘地面引發嚴重腐蹄病</strong>：長期泡在雨林爛泥中會持續扣減生命值，久留最終會<strong>死亡</strong>。'
+              ]
+            );
+            setPokedexDialog(
+              '🐑',
+              '🚫 棲息地不適應：羊在潮濕雨林持續扣血！',
+              `警告：生命值 ${hpPct}/100`,
+              `熱帶雨林終年高溫多雨，羊毛積水悶熱並引發疾病，生命值會持續扣減直至<strong>死亡</strong>。請切換至開闊乾爽的「🌾 草原」！`
+            );
+          } else {
+            // 草原環境：觀察寒冬長厚毛保暖 vs 炎夏換短毛散熱
+            const isCold = state.temp <= 12;
+            const isHot = state.temp >= 26;
+            const coldMismatch = isCold && !state.sheepWool;
+            const hotMismatch = isHot && state.sheepWool;
+
+            if (!starve.isHungry && ((isCold && state.sheepWool) || (isHot && !state.sheepWool))) {
+              unlockTask('t11_sheep');
+            }
+
+            const comfortScore = coldMismatch ? 34 : (hotMismatch ? 38 : 94);
+            const waterPct = Math.round(state.hydration);
+
+            if (starve.isCollapsed) {
+              setBadgeStyle(statusBadge, '😵 缺乏青草體力耗盡（生存危殆）', 'rose');
+            } else if (starve.isHungry) {
+              setBadgeStyle(statusBadge, '🥀 缺乏青草食物（能量下降中）', 'amber');
+            } else if (coldMismatch) {
+              setBadgeStyle(statusBadge, '🥶 寒冬缺乏厚羊毛（熱量快速散失）', 'rose');
+            } else if (hotMismatch) {
+              setBadgeStyle(statusBadge, '🥵 炎夏披著厚羊毛（悶熱難以散熱）', 'amber');
+            } else {
+              setBadgeStyle(statusBadge, isCold ? '✨ 濃密厚羊毛保暖中' : (isHot ? '✨ 夏季短毛清爽散熱' : '🌾 草原舒適吃草中'), 'emerald');
+            }
+
+            barsHtml += renderPokeStatBar('體溫調節與舒適度', comfortScore, comfortScore >= 80 ? 'bg-emerald-500' : 'bg-rose-500');
+            barsHtml += renderPokeStatBar('身體水分狀態', waterPct, waterPct > 50 ? 'bg-sky-500' : 'bg-amber-500');
+            barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, energyPct > 50 ? 'bg-emerald-500' : (energyPct > 25 ? 'bg-amber-500' : 'bg-rose-500'));
+
+            if (starve.isHungry) {
+              barsHtml += renderNoFoodConsequenceCard(
+                '羊沒有食物的後果',
+                [
+                  '<strong>營養耗盡與身體消瘦</strong>：羊需要每天啃食大量青草與嫩葉補充能量；缺乏植物食物時會迅速消瘦無力。',
+                  '<strong>長期斷糧無法生存</strong>：若草原完全沒有青草嫩葉可吃，體力透支後最終會<strong>無法生存</strong>。'
+                ]
+              );
+              setPokedexDialog(
+                '🐑',
+                '⚠️ 缺糧警報：草原缺乏青草供羊進食！',
+                '後果：體力透支＋無法生存',
+                `動物的生存受<span class="kw-highlight">氣候、水源和食物</span>的多少影響！當草原<strong>完全沒有青草與灌木嫩葉</strong>時，羊會因缺乏營養與能量而逐漸虛脫，最終<strong>無法生存</strong>！`
+              );
+            } else if (coldMismatch) {
+              setPokedexDialog(
+                '🐑',
+                '❄️ 草原寒冬觀察：羊需要濃密厚毛保暖！',
+                '提示：請開啟濃密厚羊毛',
+                `冬天草原氣溫下降（${state.temp}°C），羊如果沒有厚毛會不斷發抖失溫！請開啟<span class="kw-highlight">濃密厚實的羊毛</span>，減少身體熱量散失。`
+              );
+            } else if (hotMismatch) {
+              setPokedexDialog(
+                '🐑',
+                '☀️ 草原炎夏觀察：厚羊毛阻礙身體散熱！',
+                '提示：請卸下厚毛幫助散熱',
+                `夏天氣溫炎熱（${state.temp}°C），厚重的羊毛會令羊悶熱喘氣！到了夏天，羊會<span class="kw-highlight">換毛（或由牧人剪除厚毛）</span>使毛層變薄，幫助<span class="kw-highlight">散發身體熱量</span>！`
+              );
+            } else {
+              setPokedexDialog(
+                '🐑',
+                '生態觀察筆記：羊（草原四季換毛適應）',
+                '特徵：冬長厚毛＋夏換短毛',
+                `生活在四季分明的<span class="kw-highlight">草原</span>上的羊，冬天會長出<span class="kw-highlight">濃密厚實的羊毛</span>以減少熱量散失；到了炎熱的夏天則會<span class="kw-highlight">褪去厚毛（換成短毛）</span>幫助散熱，並啃食青草與飲水維生！`
               );
             }
           }
@@ -6151,6 +6731,8 @@
         state.arcticFish = 70;
         state.energyReserve = 85;
         state.hydration = 85;
+        state.lifeHp = 100;
+        state.isDead = false;
         state.isMoving = false;
         state.pendingFoodSpot = null;
         state.pendingWaterSpot = null;
@@ -6165,6 +6747,7 @@
         state.snakeHibernate = false;
         state.camelHump = false;
         state.camelDesertGear = false;
+        state.sheepWool = false;
       } else if (state.stage === 2) {
         state.camoEnv = null;
         state.camoColor = null;
@@ -6224,6 +6807,41 @@
       state.drinkingTimer = 0;
       state.energyReserve = 88;
       state.hydration = 88;
+      state.lifeHp = 100;
+      state.isDead = false;
+      renderControls();
+      evaluateScienceAndUI();
+    }
+
+    function reviveStage1Animal(moveToSuitable = false) {
+      playSfx('effective');
+      if (moveToSuitable && state.subMode) {
+        if (state.subMode === 'polarBear') {
+          state.biome = 'polar';
+          state.temp = BIOME_TEMP_CONFIG.polar.defaultTemp;
+          state.arcticFish = 75;
+        } else if (state.subMode === 'camel') {
+          state.biome = 'desert';
+          state.temp = BIOME_TEMP_CONFIG.desert.defaultTemp;
+          state.water = 35;
+          state.food = 65;
+        } else {
+          state.biome = 'savanna';
+          state.temp = BIOME_TEMP_CONFIG.savanna.defaultTemp;
+          state.water = 60;
+          state.food = 75;
+        }
+      }
+      state.lifeHp = 100;
+      state.isDead = false;
+      state.energyReserve = 88;
+      state.hydration = 88;
+      state.pendingFoodSpot = null;
+      state.pendingWaterSpot = null;
+      state.eatingTimer = 0;
+      state.drinkingTimer = 0;
+      state.customBubbleText = '✨ 動物已復活！觀察牠在環境中的適應情況';
+      state.customBubbleTimer = 2.0;
       renderControls();
       evaluateScienceAndUI();
     }
@@ -6239,28 +6857,36 @@
         state.temp = BIOME_TEMP_CONFIG.rainforest.defaultTemp;
         state.water = 90;
         state.food = 90;
-        state.energyReserve = 90;
-        state.hydration = 95;
+        if (!state.isDead) {
+          state.energyReserve = Math.max(state.energyReserve, 75);
+          state.hydration = 95;
+        }
       } else if (preset === 'desert') {
         state.biome = 'desert';
         state.temp = BIOME_TEMP_CONFIG.desert.defaultTemp;
         state.water = 15;
         state.food = 60;
-        state.energyReserve = 88;
-        state.hydration = 82;
+        if (!state.isDead) {
+          state.energyReserve = Math.max(state.energyReserve, 75);
+          state.hydration = 82;
+        }
       } else if (preset === 'savanna') {
         state.biome = 'savanna';
         state.temp = BIOME_TEMP_CONFIG.savanna.defaultTemp;
         state.water = 55;
         state.food = 75;
-        state.energyReserve = 90;
-        state.hydration = 88;
+        if (!state.isDead) {
+          state.energyReserve = Math.max(state.energyReserve, 75);
+          state.hydration = 88;
+        }
       } else if (preset === 'polar') {
         state.biome = 'polar';
         state.temp = BIOME_TEMP_CONFIG.polar.defaultTemp;
         state.arcticFish = 75;
-        state.energyReserve = 88;
-        state.hydration = 85;
+        if (!state.isDead) {
+          state.energyReserve = Math.max(state.energyReserve, 75);
+          state.hydration = 85;
+        }
       } else if (preset === 'nofood') {
         state.food = 0;
         state.arcticFish = 0;
@@ -6276,10 +6902,16 @@
           state.biome = 'desert';
           state.temp = 38;
           state.water = 20;
+        } else if (state.subMode === 'sheep') {
+          state.biome = 'savanna';
+          state.temp = 20;
+          state.water = 60;
         } else {
           state.temp = clampTempToBiome(state.temp, state.biome);
         }
-        state.energyReserve = 22;
+        if (!state.isDead) {
+          state.energyReserve = 22;
+        }
       }
       renderControls();
       evaluateScienceAndUI();
@@ -6351,11 +6983,15 @@
           if (res.zone === 'desert') {
             foodLabel.textContent = state.subMode === 'snake'
               ? '🐭 沙漠綠洲小型獵物量'
-              : '🌵 耐旱仙人掌與荊棘灌木量（駱駝食物）';
+              : (state.subMode === 'sheep'
+                ? '🌵 沙漠帶刺仙人掌（羊無法啃食）'
+                : '🌵 耐旱仙人掌與荊棘灌木量（駱駝食物）');
           } else if (state.subMode === 'snake') {
             foodLabel.textContent = '🐸 青蛙與田鼠獵物量（蛇的食物）';
           } else if (state.subMode === 'polarBear') {
             foodLabel.textContent = '🌿 陸地植物量（北極熊不吃植物）';
+          } else if (state.subMode === 'sheep') {
+            foodLabel.textContent = '🌿 青草與灌木嫩葉量（羊的食物）';
           } else {
             foodLabel.textContent = '🌿 灌木嫩葉與植物食物量';
           }
@@ -6371,7 +7007,7 @@
         if (fishLabel) {
           fishLabel.textContent = state.subMode === 'polarBear'
             ? '🐟 極地冰洞魚群量（北極熊獵物）'
-            : '🐟 冰層下極地魚群（蛇／駱駝無法捕食）';
+            : '🐟 冰層下極地魚群（蛇／駱駝／羊無法捕食）';
         }
         const valFish = document.getElementById('val-arcticFish');
         if (valFish) valFish.textContent = `${state.arcticFish}%`;
@@ -6407,10 +7043,11 @@
         box.innerHTML = `
           <div>
             <label class="text-sm sm:text-base font-black text-slate-700 block mb-1.5">🐾 選擇觀察動物</label>
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               ${partyBtn('polarBear', '🐻‍❄️ 北極熊')}
               ${partyBtn('snake', '🐍 蛇')}
               ${partyBtn('camel', '🐫 駱駝')}
+              ${partyBtn('sheep', '🐑 羊')}
             </div>
           </div>
 
@@ -6583,6 +7220,16 @@
             </div>
           </div>
         `;
+      } else if (state.subMode === 'sheep') {
+        return `
+          <label class="text-sm sm:text-base font-black text-slate-700 block mb-1.5">🎒 切換羊的季節毛層特徵</label>
+          <div class="space-y-2">
+            ${pokeToggleBtn('🧥 濃密厚實的羊毛（冬季禦寒保暖／夏季卸下散熱）', state.sheepWool, 'toggleSheepWool()')}
+            <div class="p-2.5 rounded-xl bg-slate-100 border border-slate-400 text-xs sm:text-sm font-bold text-slate-700 leading-snug">
+              💡 請選擇「🌾 草原」並調節「🌡️ 環境氣溫」：寒冬（1°C～12°C）時<strong>羊長出濃密厚毛</strong>保暖；炎夏（≥ 26°C）時<strong>換上清爽短毛（卸下厚毛）</strong>幫助散熱！
+            </div>
+          </div>
+        `;
       } else {
         return `
           <label class="text-sm sm:text-base font-black text-slate-700 block mb-1.5">🎒 切換駱駝沙漠適應特徵</label>
@@ -6743,6 +7390,12 @@
       renderControls();
       evaluateScienceAndUI();
     }
+    function toggleSheepWool() {
+      playSfx('click');
+      state.sheepWool = !state.sheepWool;
+      renderControls();
+      evaluateScienceAndUI();
+    }
     function setCamoOpt(type, val) {
       playSfx('click');
       state.actionActive = false;
@@ -6831,6 +7484,7 @@
     // =========================================================================
     let lastTime = performance.now();
     let lastUiSyncEnergy = 90;
+    let lastUiSyncHp = 100;
 
     function gameLoop(now) {
       requestAnimationFrame(gameLoop);
@@ -6849,15 +7503,14 @@
         state.customBubbleTimer = Math.max(0, state.customBubbleTimer - dt);
       }
 
-      // Stage 1: 動態更新動物的「飽足與生存能量儲備」及「身體水分」，同步反映缺糧、缺水與棲息環境後果
-      if (state.stage === 1 && state.subMode) {
+      // Stage 1: 動態更新動物的「生命值 (HP)」、「飽足與生存能量儲備」及「身體水分」
+      if (state.stage === 1 && state.subMode && !state.isDead) {
         const starve = getStarvationInfo();
         const suit = getHabitatSuitability();
         const res = getClimateResourceInfo();
 
         if (state.drinkingTimer <= 0) {
           if (state.subMode === 'camel') {
-            // 駱駝極少排汗，即使在酷熱乾旱沙漠中水分流失也非常緩慢！
             if (res.zone === 'desert' && res.effectiveWater <= 20) {
               state.hydration = Math.max(35, state.hydration - 1.2 * dt);
             } else {
@@ -6865,7 +7518,7 @@
             }
           } else if (res.canAdjustWater && res.effectiveWater <= 15 && !starve.sleeping && state.subMode !== 'polarBear') {
             const waterDrain = state.temp >= 30 ? 8.5 : 4.5;
-            state.hydration = Math.max(10, state.hydration - waterDrain * dt);
+            state.hydration = Math.max(5, state.hydration - waterDrain * dt);
           } else if (state.temp >= 30 && !starve.sleeping && state.subMode !== 'polarBear') {
             state.hydration = Math.max(15, state.hydration - 3.5 * dt);
           } else if (res.canAdjustWater && res.effectiveWater > 20) {
@@ -6875,37 +7528,82 @@
 
         if (state.eatingTimer <= 0 && state.drinkingTimer <= 0) {
           if (!suit.suitable) {
-            // 處於無法生存的錯誤環境（如北極熊離開極地過熱、駱駝在極地失溫或在雨林潮濕不適、蛇在極地結冰）
-            const climateDrain = (state.subMode === 'polarBear' && state.temp >= 15) || state.temp <= 0 ? 11 : 6.5;
-            state.energyReserve = Math.max(8, state.energyReserve - climateDrain * dt);
-          } else if (state.subMode === 'snake' && state.temp > 0 && state.temp <= 12) {
-            // 寒冷季節（1°C～12°C）：蛇若冬眠可大幅減少能量消耗，若未冬眠則快速流失能量！
-            if (starve.sleeping) {
-              state.energyReserve = Math.max(78, state.energyReserve - 0.35 * dt);
-            } else {
-              state.energyReserve = Math.max(10, state.energyReserve - 8.2 * dt);
-            }
-          } else if (starve.isHungry) {
-            // 駱駝擁有儲藏脂肪的駝峰時，缺糧下的能量消耗速度明顯減緩！
-            const camelHumpBuffer = state.subMode === 'camel' && state.camelHump;
-            const drainRate = starve.sleeping ? 0.5 : (camelHumpBuffer ? 3.8 : (starve.foodAmt === 0 ? 11 : 6));
-            state.energyReserve = Math.max(8, state.energyReserve - drainRate * dt);
+            // 出現在不合適的自然環境：持續扣減生命值 (HP) 與能量，直至死亡！
+            const severeMismatch = (state.subMode === 'polarBear' && state.temp >= 20)
+              || (state.temp <= 0 && state.subMode !== 'polarBear')
+              || (state.subMode === 'sheep' && res.zone === 'desert');
+            const hpDrainRate = severeMismatch ? 12.5 : 9.5;
+            state.lifeHp = Math.max(0, state.lifeHp - hpDrainRate * dt);
+            state.energyReserve = Math.max(0, state.energyReserve - 8.5 * dt);
           } else {
-            state.energyReserve = Math.min(96, state.energyReserve + 5 * dt);
+            // 在適合棲息的自然環境中，更新能量消耗與極端失溫／斷糧時的生命值影響
+            if (state.subMode === 'sheep' && ((state.temp <= 12 && !state.sheepWool) || (state.temp >= 26 && state.sheepWool))) {
+              state.energyReserve = Math.max(12, state.energyReserve - 3.6 * dt);
+              if (state.energyReserve <= 18) {
+                state.lifeHp = Math.max(0, state.lifeHp - 4.2 * dt);
+              }
+            } else if (state.subMode === 'snake' && state.temp > 0 && state.temp <= 12) {
+              if (starve.sleeping) {
+                state.energyReserve = Math.max(78, state.energyReserve - 0.35 * dt);
+                state.lifeHp = Math.min(100, state.lifeHp + 6 * dt);
+              } else {
+                state.energyReserve = Math.max(0, state.energyReserve - 8.2 * dt);
+                if (state.energyReserve <= 15) {
+                  state.lifeHp = Math.max(0, state.lifeHp - 5.5 * dt);
+                }
+              }
+            } else if (starve.isHungry) {
+              const camelHumpBuffer = state.subMode === 'camel' && state.camelHump;
+              const drainRate = starve.sleeping ? 0.5 : (camelHumpBuffer ? 3.8 : (starve.foodAmt === 0 ? 10.5 : 6));
+              state.energyReserve = Math.max(0, state.energyReserve - drainRate * dt);
+              if (state.energyReserve <= 5) {
+                state.lifeHp = Math.max(0, state.lifeHp - 6.5 * dt);
+              }
+            } else {
+              state.energyReserve = Math.min(96, state.energyReserve + 5 * dt);
+              // 若北極熊在極寒下未裝備濃密毛與厚脂肪，嚴重失溫也會扣減生命值；否則在合適環境穩定回復生命值
+              if (state.subMode === 'polarBear' && (!state.bearFur || !state.bearFat) && state.temp <= -10) {
+                const missingCount = (!state.bearFur ? 1 : 0) + (!state.bearFat ? 1 : 0);
+                state.lifeHp = Math.max(0, state.lifeHp - (missingCount * 3.8) * dt);
+              } else {
+                state.lifeHp = Math.min(100, state.lifeHp + 8.5 * dt);
+              }
+            }
+          }
+
+          // 生命值歸零時觸發死亡狀態
+          if (state.lifeHp <= 0) {
+            state.lifeHp = 0;
+            state.isDead = true;
+            state.isMoving = false;
+            state.pendingFoodSpot = null;
+            state.pendingWaterSpot = null;
+            state.eatingTimer = 0;
+            state.drinkingTimer = 0;
+            playSfx('fail');
+            lastUiSyncHp = 0;
+            evaluateScienceAndUI();
+          }
+        } else {
+          // 進食或飲水期間若處於合適環境，同步回復少許生命值
+          if (suit.suitable) {
+            state.lifeHp = Math.min(100, state.lifeHp + 10 * dt);
           }
         }
 
-        if (Math.abs(state.energyReserve - lastUiSyncEnergy) >= 3) {
+        if (!state.isDead && (Math.abs(state.energyReserve - lastUiSyncEnergy) >= 3 || Math.abs(state.lifeHp - lastUiSyncHp) >= 1)) {
           lastUiSyncEnergy = state.energyReserve;
+          lastUiSyncHp = state.lifeHp;
           evaluateScienceAndUI();
         }
       }
 
       // Handle Stage 1 Overworld Walking, Eating & Drinking at Water Pond
-      const activeFoodSpots = (state.stage === 1 && state.subMode) ? getActiveStage1FoodSpots() : [];
+      const activeFoodSpots = (state.stage === 1 && state.subMode && !state.isDead) ? getActiveStage1FoodSpots() : [];
       const currentRes = (state.stage === 1 && state.subMode) ? getClimateResourceInfo() : null;
       const canMoveStage1 = state.stage === 1
         && Boolean(state.subMode)
+        && !state.isDead
         && state.eatingTimer <= 0
         && state.drinkingTimer <= 0
         && !isCreatureSleeping()
