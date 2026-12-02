@@ -511,7 +511,7 @@
       { id: 't1_bear', stage: 1, icon: '❄️', title: '極寒保暖徽章（北極熊）', desc: '在「極地」為北極熊正確配對「濃密毛皮」與「厚皮下脂肪」，保暖並減少熱量散失' },
       { id: 't2_snake', stage: 1, icon: '🐍', title: '靈活偽裝與環境適應徽章（蛇）', desc: '在適合環境為蛇配對「保護色鱗片」與「細長身軀」（沙漠側繞行進、偽裝誘捕與鑽沙避暑；寒冬冬眠）' },
       { id: 't3_camel', stage: 1, icon: '🐫', title: '沙漠與荒漠適應徽章（駱駝）', desc: '在「沙漠」或「草原」為駱駝正確配對「駝峰儲脂」、「長睫毛・寬腳掌」及「毛短散熱／毛長保暖」' },
-      { id: 't11_sheep', stage: 1, icon: '🐑', title: '草原保溫徽章（羊）', desc: '在「草原」為羊正確配對「厚實羊毛」，保溫並抵禦溫差' },
+      { id: 't11_sheep', stage: 1, icon: '🐑', title: '草原保溫徽章（羊）', desc: '在「草原」為羊正確配對「厚實羊毛」，並觀察家養綿羊人工剪毛與野生羊／山羊季節換毛的差異' },
       { id: 't4_camo', stage: 2, icon: '🍃', title: '隱身偽裝徽章（保護色/擬態）', desc: '調整身體顏色與環境一致，成功躲過蒼鷹的視線搜捕' },
       { id: 't5_hedgehog', stage: 2, icon: '🦔', title: '尖刺鐵壁徽章（刺蝟硬刺）', desc: '開啟身體硬刺，在遭遇赤狐襲擊時捲成刺球刺痛並嚇退赤狐' },
       { id: 't6_butterfly', stage: 2, icon: '🦋', title: '威嚇眼斑徽章（特別斑紋）', desc: '開啟翅膀擬眼大斑紋，張開雙翅嚇跑捕食昆蟲的山雀' },
@@ -576,6 +576,9 @@
       camelDesertGear: false,
       camelCoat: false,
       sheepWool: false,
+      sheepType: 'domestic', // 'domestic' (家養綿羊：不會自己換毛) | 'wild' (野生羊／山羊：隨季節自然換毛)
+      sheepShorn: false,     // 家養綿羊是否已在天氣轉熱前人工剪毛
+      shearingTimer: 0,      // 人工剪毛動畫計時器
       sheepHooves: true,
       sheepTeethEyes: true,
 
@@ -692,6 +695,18 @@
             }
             renderControls();
             evaluateScienceAndUI();
+            return;
+          }
+
+          // 點擊草原剪毛木樁（x: 155, y: 205）：家養綿羊人工剪毛／蓄毛互動
+          if (
+            state.subMode === 'sheep'
+            && resolveCurrentBiome() === 'savanna'
+            && state.sheepWool
+            && state.sheepType === 'domestic'
+            && Math.hypot(cx - 155, cy - 205) <= 58
+          ) {
+            toggleSheepShear();
             return;
           }
 
@@ -959,10 +974,12 @@
         };
       } else {
         const isColdSavanna = state.temp <= 12;
+        const isHotSavanna = state.temp >= 26;
+        const hideSheepHint = state.subMode === 'sheep' && !state.sheepWool;
         const cappedFood = isColdSavanna ? Math.min(state.food, 35) : state.food;
         info = {
           zone: 'savanna',
-          zoneLabel: isColdSavanna ? '🌾 草原（寒冷溫差）' : '🌾 草原',
+          zoneLabel: isColdSavanna ? '🌾 草原（寒冷溫差）' : (isHotSavanna ? '🌾 草原（炎熱夏季）' : '🌾 草原'),
           canAdjustWater: true,
           effectiveWater: state.water,
           canAdjustBerries: true,
@@ -970,9 +987,13 @@
           maxBerries: isColdSavanna ? 40 : 100,
           canAdjustArcticFish: false,
           effectiveFoodForAnimal: state.subMode === 'polarBear' ? 0 : (isColdSavanna && state.subMode === 'snake' ? Math.min(cappedFood, 15) : cappedFood),
-          notices: isColdSavanna
-            ? ['🍂 草原低溫季節（1°C～12°C）：溫差明顯，羊靠厚實羊毛保溫，雙峰駱駝靠長毛保暖，蛇則可進洞冬眠']
-            : ['🌾 草原：適合羊（厚實羊毛抵禦溫差）、蛇（穿梭草叢捕獵）及雙峰駱駝生活']
+          notices: hideSheepHint
+            ? ['🌾 草原：四季分明、日夜與季節溫差明顯，長有豐富青草與灌木']
+            : (isColdSavanna
+              ? ['🍂 草原低溫季節（1°C～12°C）：溫差明顯，羊靠厚實羊毛保溫，雙峰駱駝靠長毛保暖，蛇則可進洞冬眠']
+              : (isHotSavanna
+                ? ['☀️ 草原炎熱夏季（26°C～32°C）：家養綿羊不會自己換毛，需人工剪毛避免悶熱與卡草屑；野生羊／山羊則會自然換毛']
+                : ['🌾 草原：適合羊（厚實羊毛抵禦溫差）、蛇（穿梭草叢捕獵）及雙峰駱駝生活']))
         };
       }
 
@@ -1985,123 +2006,89 @@
       // 5. 近側後腿與前腿（雙峰毛長保暖時大腿上部具蓬鬆禦寒毛裙）
       drawCamelLeg(-30, 3, -32 + stepA * 0.5, 16, -30 + stepA, coatMain);
       drawCamelLeg(7, 4, 8 + stepB * 0.5, 16, 9 + stepB, coatMain);
-
       if (shaggyWarmCoat) {
         ctx.fillStyle = maneCol;
         ctx.strokeStyle = outlineCol;
         ctx.lineWidth = 1.7;
-        [[-30, 5], [7.5, 5.5]].forEach(([lx, ly]) => {
+        [[-30, 6], [7, 6]].forEach(([lx, ly]) => {
           ctx.beginPath();
-          ctx.moveTo(lx - 6, ly - 2);
-          ctx.quadraticCurveTo(lx - 7, ly + 6, lx - 2, ly + 8);
-          ctx.lineTo(lx + 1, ly + 5.5);
-          ctx.lineTo(lx + 4, ly + 8);
-          ctx.quadraticCurveTo(lx + 7, ly + 4, lx + 5.5, ly - 2);
-          ctx.closePath();
+          ctx.ellipse(lx, ly, 5.8, 4.2, 0, 0, Math.PI * 2);
           ctx.fill();
           ctx.stroke();
         });
       }
 
-      if (inDesert && !state.camelDesertGear) {
-        ctx.strokeStyle = '#b45309';
-        ctx.lineWidth = 2;
-        [-29 + stepA, 10 + stepB].forEach(fx => {
-          ctx.beginPath();
-          ctx.arc(fx, 29, 8, 0.1, Math.PI - 0.1);
-          ctx.stroke();
-        });
-      }
-
-      // 6. 駱駝頭部（長睫毛與後腦毛簇分開，避免遮擋眼睛）
+      // 6. 寫實駱駝頭部（圓耳、分叉厚上唇、可閉合防沙鼻孔、防風沙長睫毛）
       ctx.save();
       ctx.translate(headX, headY);
       if (state.eatingTimer > 0 || state.drinkingTimer > 0) {
-        ctx.rotate(0.22);
+        ctx.rotate(0.18);
       }
 
-      if (shaggyWarmCoat) {
-        // 雙峰駱駝後腦蓬鬆毛簇（置於耳後，不遮擋眼睛）
-        ctx.fillStyle = maneCol;
-        ctx.strokeStyle = outlineCol;
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.ellipse(-8.5, -8.5, 4.5, 2.8, -0.35, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-      }
-
+      // 小圓耳
       ctx.fillStyle = coatShadow;
       ctx.strokeStyle = outlineCol;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(-6.5, -6.5, 3.8, 5, -0.35, 0, Math.PI * 2);
+      ctx.ellipse(-6.5, -6.5, 3.6, 5.2, -0.25, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
+      // 駱駝頭骨與厚實嘴唇輪廓
       ctx.fillStyle = coatMain;
       ctx.lineWidth = 2.3;
       ctx.beginPath();
-      ctx.moveTo(-8, -5);
-      ctx.quadraticCurveTo(-2, -11, 5, -8.5);
-      ctx.lineTo(17, -4);
-      ctx.quadraticCurveTo(21, -2, 18.5, 2.5);
-      ctx.quadraticCurveTo(15, 4.5, 11, 3.5);
-      ctx.quadraticCurveTo(13, 6.5, 7, 6);
-      ctx.quadraticCurveTo(-1, 5.5, -7, 3);
+      ctx.moveTo(-8, -5.5);
+      ctx.quadraticCurveTo(2, -10, 14, -4.5);
+      ctx.quadraticCurveTo(18.5, -2, 16.5, 2.5);
+      ctx.quadraticCurveTo(11, 5.5, 4, 4.2);
+      ctx.quadraticCurveTo(-2, 6.2, -7.5, 4);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
+      // 可閉合細縫鼻孔與厚唇微笑線
       ctx.strokeStyle = outlineCol;
-      ctx.lineWidth = 1.6;
+      ctx.lineWidth = state.camelDesertGear ? 1.8 : 1.4;
       ctx.beginPath();
-      ctx.moveTo(17.5, 2);
-      ctx.quadraticCurveTo(12, 2.5, 8.5, 1);
+      if (state.camelDesertGear) {
+        ctx.moveTo(11.5, -2.6);
+        ctx.lineTo(15.2, -1.5);
+      } else {
+        ctx.arc(13.5, -2, 1.4, 0, Math.PI * 2);
+      }
+      ctx.moveTo(15.8, 1.6);
+      ctx.quadraticCurveTo(10.5, 3.2, 6.2, 2.0);
       ctx.stroke();
 
-      ctx.strokeStyle = '#271709';
-      ctx.lineWidth = 1.7;
-      if (state.camelDesertGear) {
-        ctx.beginPath();
-        ctx.moveTo(13, -3.5);
-        ctx.lineTo(16.5, -2.2);
-        ctx.stroke();
-      } else {
-        ctx.fillStyle = '#271709';
-        ctx.beginPath();
-        ctx.ellipse(14.8, -2.8, 2.1, 1.3, 0.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
-
+      // 眼睛與防風沙長睫毛
       if (dead) {
         ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 1.9;
         ctx.beginPath();
-        ctx.moveTo(0.2, -6.2); ctx.lineTo(4.8, -1.8);
-        ctx.moveTo(4.8, -6.2); ctx.lineTo(0.2, -1.8);
+        ctx.moveTo(0.5, -5.2); ctx.lineTo(4.8, -1.0);
+        ctx.moveTo(4.8, -5.2); ctx.lineTo(0.5, -1.0);
         ctx.stroke();
       } else {
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
-        ctx.arc(2.5, -4, 2.4, 0, Math.PI * 2);
+        ctx.arc(2.8, -3.2, 2.3, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(3.2, -4.7, 0.8, 0, Math.PI * 2);
+        ctx.arc(3.4, -3.8, 0.8, 0, Math.PI * 2);
         ctx.fill();
-      }
 
-      if (state.camelDesertGear) {
-        // 清晰防風沙長睫毛（自上眼瞼自然向上微翹，不糊住眼眶）
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 1.5;
-        [[0.6, -6.1, -1.2, -8.4], [2.5, -6.4, 2.1, -9.0], [4.4, -6.0, 5.4, -8.3]].forEach(([x1, y1, x2, y2]) => {
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        });
+        if (state.camelDesertGear) {
+          ctx.strokeStyle = '#1e293b';
+          ctx.lineWidth = 1.6;
+          [[-0.5, -5.5, -2.5, -8.5], [2.2, -6, 1.8, -9.4], [4.8, -5.5, 6.2, -8.6]].forEach(([x1, y1, x2, y2]) => {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          });
+        }
       }
 
       if (polarFrozen) {
@@ -2109,13 +2096,14 @@
         ctx.strokeStyle = '#0284c7';
         ctx.lineWidth = 1.4;
         ctx.beginPath();
-        ctx.moveTo(-4, -10); ctx.lineTo(0, -16); ctx.lineTo(4, -10); ctx.closePath();
+        ctx.moveTo(-2, -9); ctx.lineTo(1, -15); ctx.lineTo(4, -9);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
       } else if ((rainforestHumid || hotWithoutShortCoat) && !dead) {
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.arc(-3, -11 + (t * 14) % 8, 2.2, 0, Math.PI * 2);
+        ctx.arc(-2, -12 + (t * 14) % 8, 2.3, 0, Math.PI * 2);
         ctx.fill();
       }
 
@@ -2126,18 +2114,18 @@
         drawEmoteBubble(ctx, x, y - 54, '💀 生命值歸零！駱駝因不適應環境或斷糧而死亡', '#fecaca');
       } else if (state.eatingTimer <= 0 && state.drinkingTimer <= 0 && state.customBubbleTimer <= 0) {
         if (polarFrozen) {
-          drawEmoteBubble(ctx, x, y - 56, `🥶 極地冰封失溫！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+          drawEmoteBubble(ctx, x, y - 54, `🥶 極地冰封失溫！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (rainforestHumid) {
-          drawEmoteBubble(ctx, x, y - 56, `🌧️ 雨林潮濕泥濘患病！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+          drawEmoteBubble(ctx, x, y - 54, `🌧️ 雨林悶濕泥濘不適！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (starve.isCollapsed) {
-          drawEmoteBubble(ctx, x, y - 52, '😵 缺乏食物！體力透支', '#fecaca');
+          drawEmoteBubble(ctx, x, y - 50, '😵 缺乏植物食物！體力透支', '#fecaca');
         } else if (starve.isHungry) {
-          drawEmoteBubble(ctx, x, y - 56, state.camelHump ? '🐫 缺乏食物！正在消耗駝峰儲脂維持能量' : '🥀 缺乏食物！能量快速下降', '#fef08a');
+          drawEmoteBubble(ctx, x, y - 52, state.camelHump ? '🐫 缺糧中，正消耗駝峰脂肪維持能量' : '🥀 缺乏食物且無駝峰儲脂！能量快速下降', '#fef08a');
         }
       }
     }
 
-    // 4. Sheep (寫實綿羊：濃密厚羊毛／短毛、堅硬分趾偶蹄／柔軟無蹄足端、磨草臼齒與水平橫瞳／窄視野小圓瞳)
+    // 4. Sheep (寫實羊：區分「家養綿羊：毛髮持續生長不會自己換毛，炎夏需人工剪毛，否則厚重悶熱、卡草屑髒污並影響行動」與「野生羊／山羊：隨季節自然換毛」)
     function drawSheepSprite(ctx, x, y, t) {
       const starve = getStarvationInfo();
       const dead = state.isDead;
@@ -2145,31 +2133,82 @@
       const polarFrozen = res.zone === 'polar';
       const desertScorch = res.zone === 'desert';
       const rainforestHumid = res.zone === 'rainforest';
-      const coldWithoutWool = !polarFrozen && res.zone === 'savanna' && !state.sheepWool && state.temp <= 16;
-      const hotWithWool = false;
+      const inSavanna = res.zone === 'savanna';
+      const isWildGoat = state.sheepType === 'wild';
+
+      // 計算實際毛層狀態：
+      // - 家養綿羊：配對厚實羊毛後若未人工剪毛，毛髮持續生長；炎夏（≥26°C）會過度厚重悶熱並卡草屑髒污；若已剪毛則呈短毛（遇≤14°C會受寒）
+      // - 野生羊／山羊：配對後隨氣溫自然換毛（<26°C 厚毛保溫，≥26°C 自然脫毛換短毛散熱）
+      const hasThickCoat = state.sheepWool && (isWildGoat ? state.temp < 26 : !state.sheepShorn);
+      const overgrownDomestic = !dead && inSavanna && !isWildGoat && state.sheepWool && !state.sheepShorn && state.temp >= 26;
+      const shornInCold = !dead && inSavanna && !isWildGoat && state.sheepWool && state.sheepShorn && state.temp <= 14;
+      const coldWithoutWool = !polarFrozen && inSavanna && ((!state.sheepWool && state.temp <= 16) || shornInCold);
+      const hotWithWool = overgrownDomestic;
+
+      // 在草原且已配對「厚實羊毛」並選擇「家養綿羊」時，左後方繪製牧場剪毛木樁（點擊可人工剪毛／蓄毛）
+      if (inSavanna && state.sheepWool && !isWildGoat) {
+        const postX = 155, postY = 206;
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.16)';
+        ctx.beginPath();
+        ctx.ellipse(postX, postY + 26, 36, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 木樁與剪毛剪刀標誌
+        ctx.fillStyle = '#78350f';
+        ctx.strokeStyle = '#291002';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(postX - 9, postY - 12, 18, 38, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(postX - 24, postY - 22, 48, 18, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '900 11px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(state.sheepShorn ? '🧶 蓄毛' : '✂️ 剪毛', postX, postY - 13);
+
+        // 若天氣轉熱（≥25°C）且尚未人工剪毛，顯示醒目提示標籤
+        if (!state.sheepShorn && state.temp >= 25 && !dead) {
+          const bob = Math.sin(t * 4.2) * 2.5;
+          drawRoundedBox(ctx, postX - 64, postY - 50 + bob, 128, 23, 7, 'rgba(254, 243, 199, 0.96)', '#b45309', 2);
+          ctx.fillStyle = '#78350f';
+          ctx.font = '900 11.5px "Noto Sans TC", sans-serif';
+          ctx.fillText('✂️ 點擊人工剪毛散熱', postX, postY - 38.5 + bob);
+        }
+        ctx.restore();
+      }
 
       const shiver = (!dead && (polarFrozen || coldWithoutWool)) ? Math.sin(t * 36) * 1.8 : 0;
-      const walkSpeedFreq = state.sheepHooves ? 9.5 : 5.2;
+      const walkSpeedFreq = overgrownDomestic ? 5.6 : (state.sheepHooves ? 9.5 : 5.2);
       const walkPhase = (!dead && state.isMoving) ? t * walkSpeedFreq : 0;
-      const stepAmp = state.sheepHooves ? 6.2 : 3.6;
+      const stepAmp = overgrownDomestic ? 3.5 : (state.sheepHooves ? 6.2 : 3.6);
       const stepA = (!dead && state.isMoving) ? Math.sin(walkPhase) * stepAmp : 0;
       const stepB = (!dead && state.isMoving) ? -Math.sin(walkPhase) * stepAmp : 0;
-      // 卸下堅硬分趾偶蹄時，行走會緩慢搖晃顛簸
-      const noHoofWobbleRot = (!dead && state.isMoving && !state.sheepHooves) ? Math.sin(t * 14) * 0.065 : 0;
-      const noHoofLimpY = (!dead && state.isMoving && !state.sheepHooves) ? Math.abs(Math.sin(t * 7)) * 2.4 : 0;
+      // 卸下偶蹄或羊毛過於厚重（35~40kg 不剪毛困擾）時，行動受阻搖晃
+      const heavyWobbleRot = (!dead && state.isMoving && (!state.sheepHooves || overgrownDomestic)) ? Math.sin(t * 11) * 0.055 : 0;
+      const heavyLimpY = (!dead && state.isMoving && (!state.sheepHooves || overgrownDomestic)) ? Math.abs(Math.sin(t * 6)) * 2.2 : 0;
       const grazeDip = dead ? 10 : ((state.eatingTimer > 0 || state.drinkingTimer > 0) ? Math.abs(Math.sin(t * 11)) * 12 : 0);
 
       ctx.save();
-      ctx.translate(x + shiver, y + noHoofLimpY);
+      ctx.translate(x + shiver, y + heavyLimpY);
       ctx.scale(state.facing, 1);
-      ctx.rotate(noHoofWobbleRot);
+      ctx.rotate(heavyWobbleRot);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
 
       // 地面陰影
       ctx.fillStyle = 'rgba(15, 23, 42, 0.2)';
       ctx.beginPath();
-      ctx.ellipse(-2, 28, 40, 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(-2, 28, overgrownDomestic ? 46 : 40, 8, 0, 0, Math.PI * 2);
       ctx.fill();
 
       if (dead) {
@@ -2181,12 +2220,12 @@
         ctx.rotate(0.11);
       }
 
-      const skinMain = polarFrozen ? '#cbd5e1' : '#e6d5c3';
-      const skinFar = polarFrozen ? '#94a3b8' : '#bfa891';
-      const woolMain = polarFrozen ? '#e2e8f0' : '#ffffff';
-      const woolShadow = polarFrozen ? '#cbd5e1' : '#e2e8f0';
-      const shornMain = polarFrozen ? '#e2e8f0' : '#f5efe6';
-      const shornShadow = polarFrozen ? '#cbd5e1' : '#dfd3c3';
+      const skinMain = polarFrozen ? '#cbd5e1' : (isWildGoat ? '#c8a987' : '#e6d5c3');
+      const skinFar = polarFrozen ? '#94a3b8' : (isWildGoat ? '#9c7c5b' : '#bfa891');
+      const woolMain = polarFrozen ? '#e2e8f0' : (isWildGoat ? '#ede0d4' : (overgrownDomestic ? '#f1ede4' : '#ffffff'));
+      const woolShadow = polarFrozen ? '#cbd5e1' : (isWildGoat ? '#d6c2b0' : (overgrownDomestic ? '#d6cfc2' : '#e2e8f0'));
+      const shornMain = polarFrozen ? '#e2e8f0' : (isWildGoat ? '#d5b895' : '#f5efe6');
+      const shornShadow = polarFrozen ? '#cbd5e1' : (isWildGoat ? '#b69570' : '#dfd3c3');
       const outlineCol = '#1e293b';
 
       const drawSheepLeg = (lx, ly, footX, col) => {
@@ -2205,7 +2244,6 @@
         ctx.stroke();
 
         if (state.sheepHooves) {
-          // ON：堅硬的深色分趾偶蹄與清晰蹄縫細節
           ctx.fillStyle = '#1e293b';
           ctx.strokeStyle = outlineCol;
           ctx.lineWidth = 1.6;
@@ -2218,7 +2256,6 @@
           ctx.fill();
           ctx.stroke();
 
-          // 分趾偶蹄中央蹄縫線與角質光澤
           ctx.strokeStyle = '#cbd5e1';
           ctx.lineWidth = 1.3;
           ctx.beginPath();
@@ -2226,7 +2263,6 @@
           ctx.lineTo(footX + 2.1, 27.5);
           ctx.stroke();
         } else {
-          // OFF：卸下偶蹄時足端柔軟粉嫩、無硬蹄保護
           ctx.fillStyle = '#fda4af';
           ctx.strokeStyle = '#9f1239';
           ctx.lineWidth = 1.3;
@@ -2241,51 +2277,79 @@
       drawSheepLeg(-18, 5, -19 + stepB, skinFar);
       drawSheepLeg(13, 5, 14 + stepA, skinFar);
 
-      // 2. 下垂羊尾
-      ctx.fillStyle = state.sheepWool ? woolMain : shornMain;
+      // 2. 羊尾（野生羊／山羊為上翹短尾，家養綿羊為下垂圓尾）
+      ctx.fillStyle = hasThickCoat ? woolMain : shornMain;
       ctx.strokeStyle = outlineCol;
       ctx.lineWidth = 2.1;
-      ctx.beginPath();
-      ctx.ellipse(-33, -2, state.sheepWool ? 6.5 : 4.5, state.sheepWool ? 8.5 : 6.5, 0.35, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      if (isWildGoat) {
+        ctx.beginPath();
+        ctx.ellipse(-32, -9, 4.2, 7.2, -0.55, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.beginPath();
+        ctx.ellipse(-33, -2, hasThickCoat ? 6.5 : 4.5, hasThickCoat ? 8.5 : 6.5, 0.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
 
-      // 3. 羊身軀幹：ON 為蓬鬆雲朵狀濃密厚羊毛，OFF 為清爽貼身短毛
-      if (state.sheepWool) {
+      // 3. 羊身軀幹：厚實羊毛／厚重不剪毛困擾 vs 已剪毛／夏季自然換毛清爽短毛
+      if (hasThickCoat) {
+        const extraGrow = overgrownDomestic ? 3.8 : 0;
+        const dropY = overgrownDomestic ? 3.5 : 0;
         const puffs = [
-          [-23, -6, 13], [-12, -14, 14.5], [2, -15, 15], [15, -12, 13.5],
-          [21, -2, 12.5], [12, 6, 13], [-3, 7, 13.5], [-18, 5, 12.5], [-27, -1, 11]
+          [-23, -6, 13 + extraGrow], [-12, -14 - extraGrow * 0.4, 14.5 + extraGrow],
+          [2, -15 - extraGrow * 0.5, 15 + extraGrow], [15, -12 - extraGrow * 0.3, 13.5 + extraGrow],
+          [21, -2 + dropY * 0.5, 12.5 + extraGrow], [12, 6 + dropY, 13 + extraGrow],
+          [-3, 7 + dropY, 13.5 + extraGrow], [-18, 5 + dropY, 12.5 + extraGrow], [-27, -1, 11 + extraGrow]
         ];
-        // 外框描邊底層
         ctx.fillStyle = outlineCol;
         puffs.forEach(([px, py, r]) => {
           ctx.beginPath();
           ctx.arc(px, py, r + 2.3, 0, Math.PI * 2);
           ctx.fill();
         });
-        // 蓬鬆白羊毛主層
         ctx.fillStyle = woolMain;
         puffs.forEach(([px, py, r]) => {
           ctx.beginPath();
           ctx.arc(px, py, r, 0, Math.PI * 2);
           ctx.fill();
         });
-        // 腹部立體柔和陰影與羊毛捲紋細節
         ctx.fillStyle = woolShadow;
-        [[-18, 5, 9.5], [-3, 7, 10.5], [12, 6, 9.5]].forEach(([px, py, r]) => {
+        [[-18, 5 + dropY, 9.5 + extraGrow * 0.7], [-3, 7 + dropY, 10.5 + extraGrow * 0.7], [12, 6 + dropY, 9.5 + extraGrow * 0.7]].forEach(([px, py, r]) => {
           ctx.beginPath();
           ctx.arc(px, py + 1.5, r, 0, Math.PI * 2);
           ctx.fill();
         });
-        ctx.strokeStyle = '#cbd5e1';
+        ctx.strokeStyle = isWildGoat ? '#bca38b' : '#cbd5e1';
         ctx.lineWidth = 1.6;
         [[-14, -7], [1, -8], [13, -4], [-5, 1]].forEach(([cx, cy]) => {
           ctx.beginPath();
           ctx.arc(cx, cy, 4.5, 0.2, Math.PI * 1.15);
           ctx.stroke();
         });
+
+        // 家養綿羊炎夏不剪毛的困擾：厚重羊毛容易卡草屑與泥土髒污！
+        if (overgrownDomestic) {
+          // 泥土髒污斑點
+          ctx.fillStyle = 'rgba(120, 53, 15, 0.48)';
+          [[-19, 8, 4.2, 2.5], [0, 10, 5, 2.8], [15, 6, 3.8, 2.4], [-8, -3, 3.2, 2]].forEach(([dx, dy, rx, ry]) => {
+            ctx.beginPath();
+            ctx.ellipse(dx, dy, rx, ry, 0.2, 0, Math.PI * 2);
+            ctx.fill();
+          });
+          // 卡在厚毛上的乾草屑與草葉
+          ctx.strokeStyle = '#4d7c0f';
+          ctx.lineWidth = 2;
+          [[-16, -12, -10, -18], [6, -15, 12, -20], [-4, 6, 3, 11], [17, -2, 23, -6]].forEach(([x1, y1, x2, y2]) => {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1);
+            ctx.lineTo(x2, y2);
+            ctx.stroke();
+          });
+        }
       } else {
-        // OFF 卸下厚毛時：流線清爽的夏季短毛羊軀幹（飢餓時略顯消瘦）
+        // 已人工剪毛（家養綿羊）或夏季自然脫毛換短毛（野生羊／山羊）或尚未配對厚毛
         const bellyY = starve.isHungry ? 4.5 : 8.5;
         const traceShornBody = () => {
           ctx.beginPath();
@@ -2314,25 +2378,61 @@
         ctx.strokeStyle = outlineCol;
         ctx.lineWidth = 2.3;
         ctx.stroke();
+
+        // 野生羊／山羊在炎夏（≥26°C）自然脫毛時，呈現輕盈飄落的換毛毛簇細節
+        if (isWildGoat && state.sheepWool && inSavanna && state.temp >= 26 && !dead) {
+          const drift = (t * 14) % 16;
+          ctx.fillStyle = 'rgba(237, 224, 212, 0.85)';
+          [[-16, -14], [4, -16]].forEach(([fx, fy], idx) => {
+            ctx.beginPath();
+            ctx.arc(fx - drift * 0.5, fy - drift * 0.35 - idx * 3, 2.4, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
       }
 
-      // 4. 近側前後羊腿
+      // 4. 近側前後羊腿（若家養綿羊羊毛過度厚重，下半部毛團幾乎蓋住小腿影響行動）
       drawSheepLeg(-25, 4, -26 + stepA, skinMain);
       drawSheepLeg(6, 4, 7 + stepB, skinMain);
+      if (overgrownDomestic) {
+        ctx.fillStyle = woolShadow;
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 1.8;
+        [[-25, 13], [7, 13]].forEach(([lx, ly]) => {
+          ctx.beginPath();
+          ctx.arc(lx, ly, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
 
-      // 5. 寫實綿羊頭部（柔順垂耳、頭頂羊毛簇、草食橫瞳與吻部）
+      // 5. 寫實羊頭（野生羊／山羊具向後彎曲羊角與山羊鬍；家養綿羊具垂耳與頭頂羊毛冠）
       ctx.save();
       ctx.translate(28, -9 + grazeDip * 0.75);
       if (state.eatingTimer > 0 || state.drinkingTimer > 0) {
         ctx.rotate(0.22);
       }
 
-      // 柔順橫垂羊耳
+      // 野生羊／山羊特有的向後彎曲角（Horns）
+      if (isWildGoat) {
+        ctx.fillStyle = '#78350f';
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(-2, -7);
+        ctx.quadraticCurveTo(-8, -20, -19, -15);
+        ctx.quadraticCurveTo(-11, -13, -5, -6);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // 羊耳
       ctx.fillStyle = skinFar;
       ctx.strokeStyle = outlineCol;
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(-7.5, -2.5, 6.2, 3.2, -0.45, 0, Math.PI * 2);
+      ctx.ellipse(-7.5, isWildGoat ? -4.5 : -2.5, 6.2, 3.0, isWildGoat ? -0.2 : -0.45, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
@@ -2348,19 +2448,28 @@
       ctx.fill();
       ctx.stroke();
 
-      // 頭頂蓬鬆羊毛冠（開啟厚實羊毛時顯示）
-      if (state.sheepWool) {
+      // 山羊下巴小鬍鬚 vs 家養綿羊頭頂蓬鬆羊毛冠
+      if (isWildGoat) {
+        ctx.fillStyle = '#78350f';
+        ctx.beginPath();
+        ctx.moveTo(8, 5);
+        ctx.lineTo(10, 11);
+        ctx.lineTo(13, 4.8);
+        ctx.closePath();
+        ctx.fill();
+      } else if (hasThickCoat) {
+        const crownExtra = overgrownDomestic ? 2.2 : 0;
         ctx.fillStyle = woolMain;
         ctx.strokeStyle = outlineCol;
         ctx.lineWidth = 1.9;
         ctx.beginPath();
-        ctx.arc(-3, -8.5, 5.2, 0, Math.PI * 2);
-        ctx.arc(2.5, -9, 4.6, 0, Math.PI * 2);
+        ctx.arc(-3, -8.5, 5.2 + crownExtra, 0, Math.PI * 2);
+        ctx.arc(2.5, -9, 4.6 + crownExtra, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
       }
 
-      // Y 型羊鼻與微笑嘴線
+      // 悶熱喘氣吐舌（炎夏未剪毛） vs 正常 Y 型羊鼻與微笑嘴線
       ctx.strokeStyle = outlineCol;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
@@ -2369,6 +2478,16 @@
       ctx.moveTo(12.5, 1.2);
       ctx.quadraticCurveTo(9.5, 2.8, 7, 1.8);
       ctx.stroke();
+
+      if (overgrownDomestic && !dead) {
+        ctx.fillStyle = '#fb7185';
+        ctx.strokeStyle = outlineCol;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(12.5, 4.5, 2.0, 3.2, 0.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
 
       // 羊眼（草食動物水平橫瞳 vs 死亡 X 眼）
       if (dead) {
@@ -2409,15 +2528,32 @@
       } else if ((desertScorch || rainforestHumid || hotWithWool) && !dead) {
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
-        ctx.arc(-2, -11 + (t * 14) % 8, 2.1, 0, Math.PI * 2);
+        ctx.arc(-2, -12 + (t * 14) % 8, 2.3, 0, Math.PI * 2);
         ctx.fill();
       }
 
       ctx.restore();
+
+      // 人工剪毛瞬間的剪刀與飄落白毛球特效
+      if (state.shearingTimer > 0 && !dead) {
+        const p = 1 - state.shearingTimer / 1.4;
+        ctx.fillStyle = '#ffffff';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.6;
+        [[-20, -14], [0, -18], [16, -12]].forEach(([wx, wy], idx) => {
+          ctx.beginPath();
+          ctx.arc(wx + (idx - 1) * p * 14, wy + p * 28, 5.5 * (1 - p * 0.35), 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        });
+      }
+
       ctx.restore();
 
       if (dead) {
         drawEmoteBubble(ctx, x, y - 48, '💀 生命值歸零！羊因不適應環境或斷糧而死亡', '#fecaca');
+      } else if (state.shearingTimer > 0) {
+        drawEmoteBubble(ctx, x, y - 54, '✂️ 人工剪毛完成！卸下厚重羊毛，清爽散熱又好走', '#bbf7d0');
       } else if (state.eatingTimer <= 0 && state.drinkingTimer <= 0 && state.customBubbleTimer <= 0) {
         if (polarFrozen) {
           drawEmoteBubble(ctx, x, y - 50, `🥶 極地冰封無草！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
@@ -2425,6 +2561,10 @@
           drawEmoteBubble(ctx, x, y - 50, `🥵 沙漠酷熱脫水無草！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
         } else if (rainforestHumid) {
           drawEmoteBubble(ctx, x, y - 50, `🌧️ 雨林悶濕易患腐蹄病！生命值持續扣減 (${Math.ceil(state.lifeHp)}%)`, '#fecaca');
+        } else if (overgrownDomestic) {
+          drawEmoteBubble(ctx, x, y - 54, '🥵 家養綿羊不會自己換毛！羊毛厚重悶熱、卡草屑且影響行動', '#fed7aa');
+        } else if (shornInCold) {
+          drawEmoteBubble(ctx, x, y - 50, '🥶 已人工剪毛，在寒冷低溫下缺乏厚羊毛保溫！', '#dbeafe');
         } else if (starve.isCollapsed) {
           drawEmoteBubble(ctx, x, y - 46, '😵 缺乏青草！體力耗盡', '#fecaca');
         } else if (starve.isHungry) {
@@ -6508,7 +6648,29 @@
         if (starve.isHungry) {
           return { name: '羊', barLabel: '飽足', pct: energyPct, tag: starve.isCollapsed ? '危殆' : '飢餓' };
         }
-        return { name: '羊', barLabel: '保溫', pct: state.sheepWool ? 96 : 38, tag: state.sheepWool ? '保溫' : '待配對' };
+        if (!state.sheepWool) {
+          return { name: '羊', barLabel: '保溫', pct: 38, tag: '待配對' };
+        }
+        if (state.sheepType === 'wild') {
+          return {
+            name: '野生羊/山羊',
+            barLabel: '適應',
+            pct: 96,
+            tag: state.temp >= 26 ? '自然換毛' : '厚毛保溫'
+          };
+        }
+        if (!state.sheepShorn && state.temp >= 26) {
+          return { name: '家養綿羊', barLabel: '散熱', pct: 34, tag: '需剪毛' };
+        }
+        if (state.sheepShorn && state.temp <= 14) {
+          return { name: '家養綿羊', barLabel: '保溫', pct: 38, tag: '剪毛受寒' };
+        }
+        return {
+          name: '家養綿羊',
+          barLabel: state.sheepShorn ? '散熱' : '保溫',
+          pct: 96,
+          tag: state.sheepShorn ? '已剪毛' : '保溫'
+        };
       } else {
         if (starve.isHungry) {
           return { name: '駱駝', barLabel: '飽足', pct: energyPct, tag: starve.isCollapsed ? '危殆' : '耗脂' };
@@ -6851,16 +7013,18 @@
               setBadgeStyle(statusBadge, modeText, 'emerald');
             }
 
-            barsHtml += renderPokeStatBar('身體適應度', adaptScore, adaptScore >= 90 ? 'bg-emerald-500' : 'bg-amber-500');
-            barsHtml += renderPokeStatBar('體內水分保持率', waterRetention, waterRetention > 50 ? 'bg-sky-500' : 'bg-amber-500');
+            barsHtml += renderPokeStatBar('沙漠與荒漠適應度', adaptScore, adaptScore >= 95 ? 'bg-emerald-500' : 'bg-amber-500');
+            barsHtml += renderPokeStatBar('身體水分保持率', waterRetention, waterRetention > 55 ? 'bg-sky-500' : 'bg-amber-500');
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, energyPct > 50 ? 'bg-emerald-500' : (energyPct > 25 ? 'bg-amber-500' : 'bg-rose-500'));
 
             if (matchStats.isAllMatched) {
               setPokedexDialog(
                 '🐫',
-                '生態觀察筆記：駱駝（單峰／雙峰）',
-                '特徵：駝峰儲脂・長睫毛・寬腳掌・毛長短調節',
-                `<strong>駱駝</strong>具有<span class="kw-highlight">駝峰儲脂</span>（耐旱儲能）、<span class="kw-highlight">長睫毛・寬腳掌</span>（防風沙防陷沙）；且<span class="kw-highlight">單峰毛短散熱</span>適合熱帶沙漠，<span class="kw-highlight">雙峰毛長保暖</span>適合乾旱草原與寒冷荒漠，分別適應炎熱與嚴寒溫差！`
+                res.zone === 'desert'
+                  ? '生態觀察筆記：單峰駱駝（適合環境：熱帶沙漠）'
+                  : '生態觀察筆記：雙峰駱駝（適合環境：乾旱草原與寒冷荒漠）',
+                '駝峰儲脂・長睫毛・寬腳掌',
+                `<strong>駱駝</strong>具有<span class="kw-highlight">駝峰儲脂</span>耐旱儲能、<span class="kw-highlight">長睫毛・寬腳掌</span>防風沙與防陷沙；而且<span class="kw-highlight">單峰毛短散熱；雙峰毛長保暖</span>，能分別適應炎熱沙漠與嚴寒溫差！`
               );
             } else {
               setPokedexDialog(
@@ -6871,30 +7035,36 @@
               );
             }
           }
-        } else if (state.subMode === 'sheep') {
-          if (res.zone !== 'savanna') {
-            const envNameMap = { polar: '極地', desert: '沙漠', rainforest: '熱帶雨林' };
-            const badEnvName = envNameMap[res.zone] || '當前環境';
-            setBadgeStyle(statusBadge, `💔 不適應${badEnvName}！生命值持續扣減 (${hpPct}%)`, 'rose');
-            barsHtml += renderPokeStatBar('環境適應度', 18, 'bg-rose-500');
+        } else {
+          if (!suit.suitable) {
+            const badReasonTitle = res.zone === 'polar'
+              ? '為什麼羊不能在「極地」生活？'
+              : (res.zone === 'desert' ? '為什麼羊不能在「沙漠」生活？' : '為什麼羊不能在「熱帶雨林」生活？');
+            const badReasonPoints = res.zone === 'polar'
+              ? ['<strong>極地終年冰封無草</strong>：氣溫在冰點以下且沒有青草可供啃食，羊會持續失溫挨餓並扣減生命值直至<strong>死亡</strong>。']
+              : (res.zone === 'desert'
+                ? ['<strong>沙漠酷熱缺水且只有帶刺仙人掌</strong>：羊沒有駱駝耐旱構造與厚唇，會過熱脫水並持續扣減生命值直至<strong>死亡</strong>。']
+                : ['<strong>熱帶雨林終年悶熱潮濕</strong>：潮濕泥濘地面容易令羊患上皮膚病與腐蹄病，持續扣減生命值直至<strong>死亡</strong>。']);
+
+            setBadgeStyle(statusBadge, `💔 不適應環境！生命值持續扣減 (${hpPct}%)`, 'rose');
+            barsHtml += renderPokeStatBar('環境適應度', 16, 'bg-rose-500');
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, 'bg-rose-500');
-            barsHtml += renderNoFoodConsequenceCard(
-              `為什麼羊只適合在「草原」生活（不適應${badEnvName}）？`,
-              [
-                '<strong>草原才有充足青草與適宜乾爽氣候</strong>：極地冰封無草、沙漠酷熱乾旱無草、熱帶雨林過於悶濕易引發腐蹄病，均會令羊<strong>持續扣減生命值直至死亡</strong>！'
-              ]
-            );
+            barsHtml += renderNoFoodConsequenceCard(badReasonTitle, badReasonPoints);
             setPokedexDialog(
               '🐑',
-              `🚫 棲息地不適應：羊在${badEnvName}持續扣血！`,
+              '🚫 棲息地不適應：羊生命值持續下降中！',
               '適合環境：草原',
-              `<strong>羊</strong>只適合在<span class="kw-highlight">草原</span>生活；在${badEnvName}中會持續扣減生命值直至<strong>死亡</strong>。請切換至「🌾 草原」！`
+              `<strong>羊</strong>適合在四季分明的<span class="kw-highlight">草原</span>生活；在極地、沙漠或潮濕雨林中無法適應，會持續扣減生命值直至<strong>死亡</strong>！`
             );
           } else {
-            if (matchStats.isAllMatched && !starve.isHungry) {
+            const isWildGoat = state.sheepType === 'wild';
+            const overgrownHot = !isWildGoat && state.sheepWool && !state.sheepShorn && state.temp >= 26;
+            const shornCold = !isWildGoat && state.sheepWool && state.sheepShorn && state.temp <= 14;
+
+            if (matchStats.isAllMatched && !starve.isHungry && !overgrownHot && !shornCold) {
               unlockTask('t11_sheep');
             }
-            const woolScore = state.sheepWool ? 96 : 36;
+            const woolScore = !state.sheepWool ? 36 : ((overgrownHot || shornCold) ? 45 : 96);
 
             if (matchStats.wrongSelected.length > 0) {
               setBadgeStyle(statusBadge, '❌ 配對了其他動物的特徵', 'rose');
@@ -6902,20 +7072,56 @@
               setBadgeStyle(statusBadge, '😵 缺乏青草體力耗盡（生存危殆）', 'rose');
             } else if (!matchStats.isAllMatched) {
               setBadgeStyle(statusBadge, '🧩 特徵未配對完成', 'amber');
+            } else if (overgrownHot) {
+              setBadgeStyle(statusBadge, '🥵 家養綿羊不會自己換毛！炎夏需人工剪毛', 'amber');
+            } else if (shornCold) {
+              setBadgeStyle(statusBadge, '🥶 剛剪完毛遇寒冷低溫！缺乏羊毛保溫', 'sky');
+            } else if (isWildGoat) {
+              setBadgeStyle(statusBadge, state.temp >= 26 ? '✨ 野生羊／山羊：隨季節自然換毛散熱' : '✨ 野生羊／山羊：厚毛保溫・抵禦溫差', 'emerald');
             } else {
-              setBadgeStyle(statusBadge, '✨ 配對成功：厚實羊毛保溫・抵禦溫差', 'emerald');
+              setBadgeStyle(statusBadge, state.sheepShorn ? '✂️ 已人工剪毛：清爽度過炎夏' : '✨ 家養綿羊：厚實羊毛保溫・抵禦溫差', 'emerald');
             }
 
-            barsHtml += renderPokeStatBar('身體適應度', woolScore, woolScore >= 85 ? 'bg-emerald-500' : 'bg-amber-500');
+            barsHtml += renderPokeStatBar('身體適應與舒適度', woolScore, woolScore >= 85 ? 'bg-emerald-500' : 'bg-amber-500');
             barsHtml += renderPokeStatBar('飽足與生存能量', energyPct, energyPct > 50 ? 'bg-emerald-500' : (energyPct > 25 ? 'bg-amber-500' : 'bg-rose-500'));
 
             if (matchStats.isAllMatched) {
-              setPokedexDialog(
-                '🐑',
-                '生態觀察筆記：羊（適合環境：草原）',
-                '特徵：厚實羊毛',
-                `生活在<span class="kw-highlight">草原</span>的<strong>羊</strong>，身體長有<span class="kw-highlight">厚實羊毛</span>，能發揮<span class="kw-highlight">保溫・抵禦溫差</span>的作用，幫助牠在日夜與四季溫差大的草原穩定生活！`
-              );
+              barsHtml += `
+                <div class="mt-2 p-3 rounded-xl bg-amber-50 border-2 border-amber-700 text-xs sm:text-sm text-slate-900 space-y-1.5">
+                  <div class="font-black text-amber-900 flex items-center gap-1.5">
+                    <span>🧶</span>
+                    <span>家養綿羊 vs 山羊與野生羊的換毛差異</span>
+                  </div>
+                  <ul class="list-disc pl-4 space-y-1 text-xs sm:text-[13px] leading-relaxed font-semibold text-slate-800">
+                    <li><strong>家養綿羊（人工選育結果）</strong>：人類長期培育使毛髮<strong>持續生長且不易自然脫落</strong>（不會自己換毛），通常需每年在<strong>天氣轉熱前人工剪毛一次</strong>。</li>
+                    <li><strong>不剪毛的困擾</strong>：毛髮越長越厚重，炎熱時<strong>容易悶熱</strong>，也容易<strong>卡草屑、髒污或影響行動</strong>（如澳洲曾有流浪多年的綿羊累積重達 35～40 公斤的羊毛）。</li>
+                    <li><strong>山羊與野生羊</strong>：<strong>山羊</strong>具季節性換毛現象，會隨氣溫變化調整毛量；<strong>野生羊與少數品種</strong>亦保留自然脫毛或季節換毛能力，不依賴人類剪毛。</li>
+                  </ul>
+                </div>
+              `;
+
+              if (overgrownHot) {
+                setPokedexDialog(
+                  '🐑',
+                  '☀️ 炎夏觀察：家養綿羊為什麼不自己換毛？',
+                  '需人工剪毛一次',
+                  `大部分<strong>家養綿羊</strong>因人類長期選育，毛髮會<span class="kw-highlight">持續生長且不會自己換毛</span>！天氣轉熱（≥26°C）若不修剪，厚重羊毛會導致<span class="kw-highlight">悶熱、卡草屑髒污並影響行動</span>。請點擊「<strong>✂️ 人工剪毛一次</strong>」或切換「野生羊／山羊」比較！`
+                );
+              } else if (isWildGoat) {
+                setPokedexDialog(
+                  '🐐',
+                  '生態觀察筆記：野生羊與山羊（季節性自然換毛）',
+                  '特徵：隨氣溫調整毛量',
+                  `相對家養綿羊，許多<span class="kw-highlight">野生羊、山羊</span>保留較強的<span class="kw-highlight">季節性換毛</span>與自然脫毛能力，會隨氣溫變化自動調整毛量（寒冷時長厚毛保溫、炎夏自然脫毛散熱），不依賴人類剪毛！`
+                );
+              } else {
+                setPokedexDialog(
+                  '🐑',
+                  '生態觀察筆記：羊（適合環境：草原）',
+                  '特徵：厚實羊毛・人工剪毛 vs 自然換毛',
+                  `生活在草原的<strong>羊</strong>靠<span class="kw-highlight">厚實羊毛</span>保溫、抵禦溫差。大部分<strong>家養綿羊</strong>毛髮持續生長不會自己換毛，需在天氣轉熱前<span class="kw-highlight">人工剪毛一次</span>；而<strong>野生羊、山羊</strong>則會隨季節自然換毛！`
+                );
+              }
             } else {
               setPokedexDialog(
                 '🐑',
@@ -7173,6 +7379,9 @@
         state.pickedTraits.clear();
         state.snakeHibernate = false;
         state.snakeDesertShade = false;
+        state.sheepType = 'domestic';
+        state.sheepShorn = false;
+        state.shearingTimer = 0;
         syncStage1TraitFlags();
       } else if (state.stage === 2) {
         state.camoEnv = null;
@@ -7239,6 +7448,9 @@
         state.pickedTraits.clear();
         state.snakeHibernate = false;
         state.snakeDesertShade = false;
+        state.sheepType = 'domestic';
+        state.sheepShorn = false;
+        state.shearingTimer = 0;
         syncStage1TraitFlags();
       }
       renderControls();
@@ -7595,6 +7807,22 @@
             </div>`)
         : '';
 
+      const sheepCoatSection = (state.subMode === 'sheep' && stats.isAllMatched)
+        ? `<div class="mt-2 pt-2.5 border-t border-slate-300 space-y-2">
+            <label class="text-xs sm:text-sm font-black text-slate-700 block">🐑 比較「家養綿羊」與「山羊／野生羊」的換毛差異（可調高氣溫至 ≥26°C 觀察）</label>
+            <div class="grid grid-cols-2 gap-2">
+              ${choiceBtn(state.sheepType === 'domestic', '🐑 家養綿羊（不會自己換毛）', 'setSheepType("domestic")')}
+              ${choiceBtn(state.sheepType === 'wild', '🐐 野生羊／山羊（自然換毛）', 'setSheepType("wild")')}
+            </div>
+            ${state.sheepType === 'domestic'
+              ? pokeToggleBtn('✂️ 天氣轉熱前人工剪毛一次（避免悶熱、卡草屑與影響行動）', state.sheepShorn, 'toggleSheepShear()')
+              : `<div class="px-3 py-2 rounded-xl bg-emerald-50 border border-emerald-500 text-xs sm:text-sm font-bold text-emerald-900">
+                  🌿 <strong>野生羊與山羊</strong>保留季節性換毛能力，隨氣溫變化自動調整毛量，不依賴人類剪毛！
+                </div>`
+            }
+          </div>`
+        : '';
+
       return `
         <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2">
           <label class="text-sm sm:text-base font-black text-slate-800">🧩 為「${animalNameMap[state.subMode]}」配對正確身體特徵</label>
@@ -7605,6 +7833,7 @@
         </div>
         ${feedbackBanner}
         ${snakeHibSection}
+        ${sheepCoatSection}
       `;
     }
 
@@ -7697,7 +7926,7 @@
             <div class="grid grid-cols-3 gap-2">
               ${choiceBtn(state.birdFood === 'nectar', '🌺 花蜜', 'setBird("food","nectar")')}
               ${choiceBtn(state.birdFood === 'seed', '🌰 堅果', 'setBird("food","seed")')}
-              ${choiceBtn(state.birdFood === 'fish', '🐟 游魚', 'setBird("food","fish")')}
+              ${choiceBtn(state.birdFood === 'fish', '🐟 魚', 'setBird("food","fish")')}
             </div>
           </div>
         `;
@@ -7870,6 +8099,27 @@
     function toggleSheepWool() {
       toggleSheepTrait('wool');
     }
+    function setSheepType(type) {
+      playSfx('click');
+      state.sheepType = type;
+      state.shearingTimer = 0;
+      renderControls();
+      evaluateScienceAndUI();
+    }
+    function toggleSheepShear() {
+      state.sheepShorn = !state.sheepShorn;
+      if (state.sheepShorn) {
+        state.shearingTimer = 1.4;
+        playSfx('effective');
+      } else {
+        state.shearingTimer = 0;
+        state.customBubbleText = '🧶 家養綿羊毛髮持續生長，已重新蓄留厚實羊毛！';
+        state.customBubbleTimer = 2.0;
+        playSfx('click');
+      }
+      renderControls();
+      evaluateScienceAndUI();
+    }
     function toggleSheepTrait(part) {
       playSfx('click');
       if (part === 'wool') state.sheepWool = !state.sheepWool;
@@ -7981,6 +8231,9 @@
       if (state.drinkingTimer > 0) {
         state.drinkingTimer = Math.max(0, state.drinkingTimer - dt);
       }
+      if (state.shearingTimer > 0) {
+        state.shearingTimer = Math.max(0, state.shearingTimer - dt);
+      }
       if (state.customBubbleTimer > 0) {
         state.customBubbleTimer = Math.max(0, state.customBubbleTimer - dt);
       }
@@ -8046,6 +8299,16 @@
             } else if (state.subMode === 'sheep' && !state.sheepWool && state.temp <= 18) {
               state.energyReserve = Math.max(0, state.energyReserve - 4.8 * dt);
               state.lifeHp = Math.max(0, state.lifeHp - (state.temp <= 10 ? 4.5 : 3.0) * dt);
+            } else if (state.subMode === 'sheep' && state.sheepWool && state.sheepType === 'domestic' && !state.sheepShorn && state.temp >= 26) {
+              // 家養綿羊不會自己換毛：進入炎夏（≥26°C）若未人工剪毛，厚重羊毛容易悶熱、卡草屑並影響行動
+              state.energyReserve = Math.max(0, state.energyReserve - 4.2 * dt);
+              if (state.energyReserve <= 30 || state.temp >= 29) {
+                state.lifeHp = Math.max(0, state.lifeHp - 2.6 * dt);
+              }
+            } else if (state.subMode === 'sheep' && state.sheepWool && state.sheepType === 'domestic' && state.sheepShorn && state.temp <= 14) {
+              // 家養綿羊剪去厚毛後若遇上寒冷低溫（≤14°C），缺乏厚羊毛保溫
+              state.energyReserve = Math.max(0, state.energyReserve - 4.0 * dt);
+              state.lifeHp = Math.max(0, state.lifeHp - 2.5 * dt);
             } else if (state.subMode === 'camel' && ((!state.camelCoat && (state.temp <= 14 || state.temp >= 33)) || (res.zone === 'desert' && !state.camelDesertGear))) {
               state.energyReserve = Math.max(0, state.energyReserve - 4.6 * dt);
               state.lifeHp = Math.max(0, state.lifeHp - 3.4 * dt);
@@ -8141,7 +8404,9 @@
             baseSpeed = state.snakeSlender ? 170 : 92;
           }
         } else if (state.subMode === 'sheep') {
-          baseSpeed = 152;
+          // 家養綿羊在炎熱天氣未剪毛時，厚重羊毛卡草屑髒污並影響行動，行走速度明顯變慢
+          const heavyOvergrown = state.sheepWool && state.sheepType === 'domestic' && !state.sheepShorn && state.temp >= 26;
+          baseSpeed = heavyOvergrown ? 86 : 152;
         }
         const speed = starve.isHungry ? baseSpeed * 0.55 : baseSpeed;
         let movedByKey = false;
